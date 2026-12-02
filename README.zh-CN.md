@@ -63,6 +63,15 @@ RESET GPIO54
 
 J_CAN 7/8 是可选的地和低压输入路径，不是 CAN 信号。**不建议通过车辆 12V 取电**，可能造成空调或车身供电系统损坏，并产生不可预知风险。本 PCB 按设计通过 USB-C 5V 供电。只有在完整核对 PCB 电源路径、保险和防反接保护后，才可由具备资质的人员进行封闭台架实验；默认不要接。
 
+## 控制面板预览
+
+下图是从当前固件内嵌网页（`index_html.h`）截取的「无线设置」和「诊断」页面。截图时未连接板子，界面显示 `Disconnected`；温度、运行时间等没有实测数据，其他状态也可能只是界面的默认值。
+
+<p align="center">
+  <img src="docs/images/firmware-wireless.png" alt="固件界面离线截图：无线设置" width="340" />
+  <img src="docs/images/firmware-diagnostics.png" alt="固件界面离线截图：诊断分类" width="340" />
+</p>
+
 ## 编译与刷写
 
 环境要求：Arduino CLI、Arduino-ESP32 3.3.12、Python 3。

@@ -63,9 +63,13 @@ While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti
 > **v3.35.3.8 Updates**:
 > - Optimized auto-shift interaction logic.
 
+## Dashboard preview
+
+The screenshots show the Wireless and Diagnostics pages rendered from the current firmware's embedded dashboard (`index_html.h`). These are offline captures: the device is disconnected, and values shown are interface defaults or placeholders, not hardware readings.
+
 <p align="center">
-  <img src="docs/images/wifi-dns-filter.png" alt="Repeater DNS Domain Filter & 200/204 Probe Spoof" width="380" />
-  <img src="docs/images/about-v33533.png" alt="About Firmware Version 3.35.3.3" width="380" />
+  <img src="docs/images/firmware-wireless.png" alt="Firmware dashboard offline: Wireless settings" width="340" />
+  <img src="docs/images/firmware-diagnostics.png" alt="Firmware dashboard offline: Diagnostics categories" width="340" />
 </p>
 
 ---
@@ -81,19 +85,11 @@ Reads the physical steering-wheel horn switch directly on the BODY CAN bus (`0x3
 
 > Note: Unverified or BLE-only items (such as cabin ambient lighting or BLE seat/HVAC controls without verified CAN bus frames) are intentionally **not** fabricated on CAN to protect vehicle bus stability.
 
-<p align="center">
-  <img src="docs/images/lighting-horn-flash.png" alt="Lighting Features & Horn-to-High-Beam Flash" width="380" />
-</p>
-
 ### 2. Wi-Fi Repeater Mode with Fixed DNS & NAPT (`p4_uplink.h`, `p4_network.h`)
 Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so phones or laptops connected to the `P4-CAN` Wi-Fi AP can access the internet through a nearby 2.4 GHz router or phone hotspot:
 - Fixed ESP-IDF / Arduino DHCPS DNS forwarding by setting `ESP_NETIF_DNS_MAIN/BACKUP` via `esp_netif_set_dns_info()` and properly passing `dhcps_offer_t` (`OFFER_DNS`) to `esp_netif_dhcps_option()` (instead of raw IPv4 bytes), plus initial AP DNS (`223.5.5.5`) configured at AP boot.
 - Enforces `WiFi.STA.setDefault()` + `WiFi.AP.enableNAPT(true)` when the uplink joins, and flags `subnet-conflict` cleanly if the upstream hotspot uses `192.168.4.0/24` (same subnet as P4's default AP `192.168.4.1`).
 - The dashboard shows AP DNS, NAPT status, RSSI, gateway/DNS, and station count.
-
-<p align="center">
-  <img src="docs/images/wifi-repeater.png" alt="Wi-Fi Repeater Mode with NAPT & DNS" width="380" />
-</p>
 
 ### 3. ESP32-C6 Wi-Fi 6 & access address (`192.168.4.1` / `100.100.1.1`)
 - The integrated C6 provides 2.4 GHz Wi-Fi 6 through the module's internal Hosted/SDIO link.
@@ -103,10 +99,6 @@ Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so p
 ### 4. Top-Right MCU Temp / Uptime & CAN GPIO diagnostics
 - **Live MCU Temp & Uptime (`#topSysMeta`)**: Samples ESP32-P4's internal thermal sensor (`temperatureRead()`, cached every 2 s) and streams `chipTempC` + `uptimeS` across snapshot endpoints to the global top-right status header.
 - **CAN GPIO diagnostics**: The dashboard exposes the configured mapping, while this board's production defaults remain fixed at GPIO20/21, GPIO22/23 and GPIO26/27.
-
-<p align="center">
-  <img src="docs/images/home-overview.png" alt="Home Dashboard with MCU Temperature and Uptime" width="380" />
-</p>
 
 ## Core Inherited Features
 - **TLSSC Anti-Reboot (`0x331`)**: Single-shot NVS frame caching, 60 s / 10 Hz / 600-frame replay window on power-up, bus recovery, and >15 s head-unit silence (`wakeRearms`), yielding immediately once vehicle `0x331` resumes.
