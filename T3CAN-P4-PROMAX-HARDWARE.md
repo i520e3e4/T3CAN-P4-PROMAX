@@ -64,3 +64,18 @@ Arduino-ESP32: 3.3.12
 ```
 
 不要为本板选择 C5 构建、16 MB 分区、MCP2515 构建或 Flipper Zero 构建。
+
+## X179 接线
+
+完整指导图：[`docs/T3CAN-P4-PROMAX-X179-WIRING.svg`](docs/T3CAN-P4-PROMAX-X179-WIRING.svg)
+
+| PCB J_CAN | 总线 | X179 车辆侧 | 信号 |
+|---:|---|---:|---|
+| 1 | CAN1 / BODY | 9 | Body CAN_H |
+| 2 | CAN1 / BODY | 10 | Body CAN_L |
+| 3 | CAN2 / CHASSIS | 13 | Chassis CAN_H |
+| 4 | CAN2 / CHASSIS | 14 | Chassis CAN_L |
+| 5 | CAN3 / PARTY | 2 | Party CAN_H |
+| 6 | CAN3 / PARTY | 3 | Party CAN_L |
+
+X179 的 Pin 1 是车辆 `+12V`，Pin 20 是车辆 `GND`。它们**不接入 J_CAN**；T3CAN-P4-PROMAX 按本板设计通过 USB-C 5V 供电。更换 CAN 线束前断开车辆和 PCB 电源，确认 X179 图按 Vehicle Side 方向阅读。

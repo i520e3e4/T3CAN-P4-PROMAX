@@ -91,6 +91,23 @@ RESET GPIO54
 
 部分功能依赖车型、Tesla 软件版本和实际 CAN 总线布局，界面存在不代表车辆一定执行。未经验证的灯光、换挡、辅助驾驶和注入功能只能在封闭环境逐项测试。
 
+## X179 接线
+
+PCB 的 `J_CAN` 与车辆 X179 的一一对应关系如下：
+
+| PCB J_CAN | 总线 | X179 车辆侧 | 信号 |
+|---:|---|---:|---|
+| 1 | CAN1 / BODY | 9 | Body CAN_H |
+| 2 | CAN1 / BODY | 10 | Body CAN_L |
+| 3 | CAN2 / CHASSIS | 13 | Chassis CAN_H |
+| 4 | CAN2 / CHASSIS | 14 | Chassis CAN_L |
+| 5 | CAN3 / PARTY | 2 | Party CAN_H |
+| 6 | CAN3 / PARTY | 3 | Party CAN_L |
+
+可视化接线图：[`docs/T3CAN-P4-PROMAX-X179-WIRING.svg`](docs/T3CAN-P4-PROMAX-X179-WIRING.svg)
+
+X179 的 Pin 1 是车辆 `+12V`，Pin 20 是车辆 `GND`，**都不要接入 PCB 的 J_CAN**。本 PCB 按设计通过 USB-C 5V 供电。接线时按 X179 的 Vehicle Side 方向阅读，换线前断开车辆和 PCB 电源。
+
 ## 编译
 
 环境要求：
@@ -141,6 +158,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6
 10. 最后才逐项启用车辆相关主动功能。
 
 设计文件核对不等于实物通电、无线或车辆验证。首件测试完成前，不应把固件视为已经在车辆上验证通过。
+
+## 二次开发来源
+
+本项目是基于 [`VictorHall6055/P4can-universal-noreboot-plus`](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) 的二次开发，针对 T3CAN-P4-PROMAX PCB 做了模组、C6 Hosted、三路 CAN GPIO 和接线文档适配。感谢该项目及其贡献者，并感谢其上游 `CARyanChan/P4can-universal-noreboot`、`06066060606060/P4can-universal-unlock`、`baicyber/P4can-No-Reboot` 与 `kl79613/P4Can-automatic-shifting` 的代码和研究工作。
 
 ## 安全注意事项
 

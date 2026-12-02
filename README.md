@@ -1,5 +1,4 @@
-# T3CAN-P4-PROMAX 专用固件（`P4can-universal-noreboot-plus` 3.35.3.8）
-
+﻿# T3CAN-P4-PROMAX 涓撶敤鍥轰欢锛坄P4can-universal-noreboot-plus` 3.35.3.8锛?
 > This repository is a dedicated hardware adaptation for the T3CAN-P4-PROMAX
 > custom PCB. It is not a generic P4-CAN firmware package.
 
@@ -23,15 +22,35 @@ the hardware evidence and first-article checks.
 **Do not use this project with the `-U` module, an ESP32-C5 companion, a
 16 MB flash board, MCP2515 hardware, or Flipper Zero hardware.**
 
+## X179 wiring
+
+Connect only the six CAN signal wires:
+
+| PCB `J_CAN` | Bus | Tesla X179 vehicle-side pin | Signal |
+|---:|---|---:|---|
+| 1 | CAN1 / BODY | 9 | Body CAN_H |
+| 2 | CAN1 / BODY | 10 | Body CAN_L |
+| 3 | CAN2 / CHASSIS | 13 | Chassis CAN_H |
+| 4 | CAN2 / CHASSIS | 14 | Chassis CAN_L |
+| 5 | CAN3 / PARTY | 2 | Party CAN_H |
+| 6 | CAN3 / PARTY | 3 | Party CAN_L |
+
+![J_CAN to X179 wiring](docs/T3CAN-P4-PROMAX-X179-WIRING.svg)
+
+X179 pin 1 is vehicle `+12V` and pin 20 is vehicle `GND`; **do not connect
+either to `J_CAN`**. This PCB is powered through USB-C 5V. Read the X179
+diagram from the vehicle-side orientation shown and disconnect vehicle and PCB
+power before changing the harness.
+
 For this board use the C6-only build entry point:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6.ps1
 ```
 
-> **Language / 语言**: **English** | **[简体中文说明 (README.zh-CN.md)](README.zh-CN.md)**
+> **Language / 璇█**: **English** | **[绠€浣撲腑鏂囪鏄?(README.zh-CN.md)](README.zh-CN.md)**
 
-An enhanced ESP32-P4 Tesla CAN gateway firmware built upon **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** (`v3.35.3-norestart2`) and integrated with verified lighting & pilot interactions inspired by **[i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more)**. Maintainer / Authors: **一缕微光**, LP_YL, XBmod, Frizull, 3dfx, SupXL.
+An enhanced ESP32-P4 Tesla CAN gateway firmware built upon **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** (`v3.35.3-norestart2`) and integrated with verified lighting & pilot interactions inspired by **[i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more)**. Maintainer / Authors: **涓€缂曞井鍏?*, LP_YL, XBmod, Frizull, 3dfx, SupXL.
 
 While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). This repository builds the integrated ESP32-C6 target used by T3CAN-P4-PROMAX.
 
@@ -52,7 +71,7 @@ Reads the physical steering-wheel horn switch directly on the BODY CAN bus (`0x3
 - **Tap Horn**: Triggers **2 quick high-beam flashes** (70 ms half-period).
 - **Hold Horn**: Continuously strobes high beam until released, then issues an automatic release frame (with a 600 ms stale-input safety timeout).
 - **Stalk & Non-Stalk Support**: Uses `0x249` on stalk vehicles (`TURN_SIGNAL_STALK`) and safely falls back to `0x3E9` on stalkless vehicles, yielding immediately whenever `0x331` Anti-Reboot is active.
-- **Full Lighting Suite**: Also includes **AP Forced High Beam**, **3x-Pull High-Beam Strobe Gesture**, **Immediate High-Beam Strobe**, **Dynamic Brake Light (Off / Light / Hard)**, **Rear Fog Pilot Mode** (`0x273` 20x Burst / 1 Hz Pulse / Steady), and **Reverse Gear Rear Fog Assist** (`0x118` Gear R → `0x273`).
+- **Full Lighting Suite**: Also includes **AP Forced High Beam**, **3x-Pull High-Beam Strobe Gesture**, **Immediate High-Beam Strobe**, **Dynamic Brake Light (Off / Light / Hard)**, **Rear Fog Pilot Mode** (`0x273` 20x Burst / 1 Hz Pulse / Steady), and **Reverse Gear Rear Fog Assist** (`0x118` Gear R 鈫?`0x273`).
 
 > Note: Unverified or BLE-only items (such as cabin ambient lighting or BLE seat/HVAC controls without verified CAN bus frames) are intentionally **not** fabricated on CAN to protect vehicle bus stability.
 
@@ -64,7 +83,7 @@ Reads the physical steering-wheel horn switch directly on the BODY CAN bus (`0x3
 Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so phones or laptops connected to the `P4-CAN` Wi-Fi AP can access the internet through a nearby 2.4 GHz / 5 GHz router or phone hotspot:
 - Fixed ESP-IDF / Arduino DHCPS DNS forwarding by setting `ESP_NETIF_DNS_MAIN/BACKUP` via `esp_netif_set_dns_info()` and properly passing `dhcps_offer_t` (`OFFER_DNS`) to `esp_netif_dhcps_option()` (instead of raw IPv4 bytes), plus initial AP DNS (`223.5.5.5`) configured at AP boot.
 - Enforces `WiFi.STA.setDefault()` + `WiFi.AP.enableNAPT(true)` when the uplink joins, and flags `subnet-conflict` cleanly if the upstream hotspot uses `192.168.4.0/24` (same subnet as P4's default AP `192.168.4.1`).
-- Displays real-time **AP DNS / NAPT** readiness (`223.5.5.5 · NAPT ✓`), RSSI, gateway/DNS, and station count in the dashboard.
+- Displays real-time **AP DNS / NAPT** readiness (`223.5.5.5 路 NAPT 鉁揱), RSSI, gateway/DNS, and station count in the dashboard.
 
 <p align="center">
   <img src="docs/images/wifi-repeater.png" alt="Wi-Fi Repeater Mode with NAPT & DNS" width="380" />
@@ -83,14 +102,6 @@ Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so p
   <img src="docs/images/home-overview.png" alt="Home Dashboard with MCU Temperature and Uptime" width="380" />
 </p>
 
-### 5. Multi-Mode Android Companion App (`android-app/`, `v1.3.0`)
-Download APK directly: **[P4can-App-v1.3.0-multi-mode.apk](android-app/P4can-App-v1.3.0-multi-mode.apk)** (also attached to **GitHub Releases**; uninstall any previous `1.2.1` signature build before installing):
-- **Mode 1 — Default AP (`192.168.4.1`)**: Original direct AP connection mode via `WifiNetworkSpecifier` or manual Wi-Fi.
-- **Mode 2 — Phone Hotspot Relay (No Wi-Fi Switch Needed)**: Keep your phone's Personal Hotspot enabled for ESP32 STA uplink; the app locates ESP32 automatically via **UDP `42100` broadcast** (`P4CAN_DISCOVER`) + fast LAN `/24` HTTP probing without disconnecting cellular data or hotspot.
-- **Mode 3 — Pseudo-Public AP IP (`100.100.1.1`)**: Removes the hardcoded `192.168.4.1`-only HTTP restriction in `UrlPolicy` and `network_security_config.xml`, allowing saving and direct HTTP connection to `100.100.1.1` or custom private IPv4 addresses.
-
----
-
 ## Core Inherited Features
 - **TLSSC Anti-Reboot (`0x331`)**: Single-shot NVS frame caching, 60 s / 10 Hz / 600-frame replay window on power-up, bus recovery, and >15 s head-unit silence (`wakeRearms`), yielding immediately once vehicle `0x331` resumes.
 - **Auto Blinker / NAG Suppression (Mode H & TSL9)**, **R79 Summon Timing Fix**, **SmartShift (Beta)**, **Battery Preheating (Beta)**, **Continuous AP**, **Service Mode**, **FSD Visualisation**, **S3XY BLE Button Integration**, and **PSRAM Packet Capture** (CSV export).
@@ -99,7 +110,7 @@ Download APK directly: **[P4can-App-v1.3.0-multi-mode.apk](android-app/P4can-App
 
 ## Building & Flashing Firmware
 
-> ⚠️ **Only the T3CAN-P4-PROMAX board target is supported:** Waveshare ESP32-P4-Module-32MB (SKU 32604), integrated ESP32-C6, 32 MB Flash, PSRAM enabled, and `app5M_fat24M_32MB`. Do not flash a C5 build, a `-U` build, a 16 MB image, or an image meant for another P4 board.
+> 鈿狅笍 **Only the T3CAN-P4-PROMAX board target is supported:** Waveshare ESP32-P4-Module-32MB (SKU 32604), integrated ESP32-C6, 32 MB Flash, PSRAM enabled, and `app5M_fat24M_32MB`. Do not flash a C5 build, a `-U` build, a 16 MB image, or an image meant for another P4 board.
 
 ### Build target (`Compile-T3CAN-P4-PROMAX-C6.ps1`)
 Requires **Arduino CLI** + **esp32 Arduino core `3.3.12`** (3.3.13 renamed TWAI HAL symbols and will not compile) + Python 3:
@@ -114,7 +125,7 @@ Outputs to `Final-Build/`:
 | Target | Language | Image |
 | --- | --- | --- |
 | Integrated ESP32-C6 | English | `P4can-universal-noreboot.C6.en.*.bin` |
-| Integrated ESP32-C6 | 简体中文 | `P4can-universal-noreboot.C6.zh-CN.*.bin` |
+| Integrated ESP32-C6 | 绠€浣撲腑鏂?| `P4can-universal-noreboot.C6.zh-CN.*.bin` |
 
 Use the `FULLFLASH` image for the first USB flash and the `OTA` image only for
 later application updates after the board is already running the matching
@@ -126,28 +137,24 @@ images for this board.
 
 ---
 
-## Acknowledgements / 致谢
+## Acknowledgements / 鑷磋阿
 
-Heartfelt thanks to the authors and contributors of the two source projects that made this build possible, as well as the original upstream authors:
-- **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** — Core Anti-Reboot (`0x331`), clean modular UI, Wi-Fi Uplink & PSRAM Capture architecture, and stability baseline.
-- **[i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more)** — Feature inspiration and CAN/TSL research for Horn-to-High-Beam linkage, Strobe, and Rear Fog Pilot interactions.
-- Upstream lineage: **[06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock)**, **[baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot)**, and **[kl79613/P4Can-automatic-shifting](https://github.com/kl79613/P4Can-automatic-shifting)**.
+This project is a second-party hardware adaptation of
+[`VictorHall6055/P4can-universal-noreboot-plus`](https://github.com/VictorHall6055/P4can-universal-noreboot-plus),
+adapted for the T3CAN-P4-PROMAX PCB. Thanks to its authors and contributors.
+
+Additional upstream acknowledgements:
+- **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** 鈥?Core Anti-Reboot (`0x331`), clean modular UI, Wi-Fi Uplink & PSRAM Capture architecture, and stability baseline.
+- **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** 鈥?Anti-Reboot and supporting architecture.
+- **[i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more)** 鈥?CAN/TSL research and feature references.
+- **[06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock)**, **[baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot)**, and **[kl79613/P4Can-automatic-shifting](https://github.com/kl79613/P4Can-automatic-shifting)** 鈥?upstream components and references.
 
 ---
 
-## ⚠️ Risk Warning & Safety Disclaimer / 风险提示与免责声明
+## 鈿狅笍 Risk Warning & Safety Disclaimer / 椋庨櫓鎻愮ず涓庡厤璐ｅ０鏄?
 
 > [!CAUTION]
 > 1. **Private / Closed-Course Testing Only**: Modifying or injecting CAN bus frames alters vehicle lighting, Autopilot/Summon prompts, and drivetrain/shift behaviors. **Never** test unverified configurations or strobe/high-beam/rear-fog features on public roads; always comply with local traffic regulations.
 > 2. **Hardware & Flash Compatibility**: Flash only the C6 build produced for the T3CAN-P4-PROMAX target: ordinary Waveshare ESP32-P4-Module-32MB (SKU 32604), 32 MB Flash, PSRAM enabled, and the `20/21`, `22/23`, `26/27` CAN mapping. A C5, `-U`, 16 MB, or other-board image can prevent boot or misroute CAN. **Always disconnect vehicle power before changing CAN wiring or GPIO assignments.**
 > 3. **No Warranty / No Affiliation**: Provided "AS IS" under **GPL-3.0-or-later** (see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md)). This project is **not** affiliated with or endorsed by Tesla, Inc. All risks related to vehicle safety, warranty, insurance, or regulatory compliance rest solely with the user.
 
----
-
-## Support / 赞赏支持
-
-If this open-source firmware helped your build, feel free to buy the maintainer a coffee! / 如果这个开源固件帮到了你，欢迎请作者喝杯咖啡：
-
-<p align="center">
-  <img src="docs/images/sponsor.jpg" alt="Sponsor QR Code / 赞赏码" width="320" />
-</p>
