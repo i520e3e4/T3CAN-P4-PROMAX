@@ -90,7 +90,26 @@ cd T3CAN-P4-PROMAX
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6.ps1
 ```
 
-首次 USB 刷写使用 `*.C6.*.FULLFLASH.REV3.X.merged.bin`；后续应用更新使用 `*.C6.*.OTA.REV3.X.bin`。
+### 烧录前选择 P4 芯片版本
+
+**烧录工具可以识别芯片，但不会替你在两个 `.bin` 文件之间选版本。** 用 USB-C 数据线连接板子，先用 esptool 5.x 读取实际芯片修订版和 Flash 容量（此命令不写入 Flash）：
+
+```powershell
+esptool --chip esp32p4 --port COMx flash-id
+```
+
+将 `COMx` 换成实际串口号。查看输出中的 `Chip type`、`revision` 和 `Detected flash size`。确认是 ESP32-P4 且 Flash 为 32 MB，再按下表选择：
+
+| 实物 P4 修订版 | Arduino-ESP32 3.3.12 的 `ChipVariant` | 本项目文件名后缀 |
+| --- | --- | --- |
+| 低于 `v3.00`，如 `v1.x`、`v2.x` | `prev3` | `REV1.X`（历史命名，也包含低于 `v3.00` 的其他修订版） |
+| `v3.00` 及以上，如 `v3.2` | `postv3` | `REV3.X` |
+
+`REV1.X` / `REV3.X` 指的是 P4 芯片修订版，不是 PCB 版本，也不是固件版本号。只知道模组是 `ESP32-P4-Module-32MB` 还不足以选定镜像。专用脚本默认构建 `postv3`，需要 `prev3` 时加 `-IncludePrev3`，会同时构建两种修订版。
+
+首次 USB 烧录选对应修订版的 **`C6.zh-CN.FULLFLASH`** 镜像。`OTA` 包仅用于已有匹配分区表的设备，更新时仍须选择相同芯片变体。
+
+**刷错可能出现无法启动、反复重启或外设工作异常。** 两种构建使用不同的底层芯片配置和默认 CPU 频率；即使烧录进度到 100%，也不代表镜像匹配。如果烧错，保持车辆线束断开，让板子进入 P4 ROM 下载模式，再通过 USB 使用正确修订版的完整镜像恢复。读不到修订版或容量时，先不要猜选、不要强刷。
 
 ## 首次测试
 

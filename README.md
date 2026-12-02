@@ -125,9 +125,33 @@ Outputs to `Final-Build/`:
 | Integrated ESP32-C6 | English | `P4can-universal-noreboot.C6.en.*.bin` |
 | Integrated ESP32-C6 | Simplified Chinese | `P4can-universal-noreboot.C6.zh-CN.*.bin` |
 
-Use the `FULLFLASH` image for the first USB flash and the `OTA` image only for
-later application updates after the board is already running the matching
-partition table.
+### Choose the ESP32-P4 revision before flashing
+
+The flash tool can identify the chip, but it does not choose between the two
+image files. With an esptool 5.x installation, run the read-only check below,
+replacing `COMx` with the actual port. Verify the chip type, revision, and 32 MB
+detected flash size before selecting an image.
+
+```powershell
+esptool --chip esp32p4 --port COMx flash-id
+```
+
+| Detected P4 revision | Arduino-ESP32 3.3.12 `ChipVariant` | Image filename suffix |
+| --- | --- | --- |
+| Before `v3.00`, including `v1.x` and `v2.x` | `prev3` | `REV1.X` (legacy filename label) |
+| `v3.00` or newer | `postv3` | `REV3.X` |
+
+These suffixes refer to the P4 silicon, not the PCB or firmware version.
+The board build script defaults to `postv3`; pass `-IncludePrev3` to build both.
+Use the matching C6 `FULLFLASH` image for the first USB flash. Use an `OTA`
+image only for an application update on a board with the matching partition
+table and silicon variant.
+
+A mismatched image may still write successfully but fail to boot, reboot
+repeatedly, or show peripheral failures. The variants use different low-level
+chip configurations and default CPU clocks. If the wrong image was written,
+disconnect the vehicle harness, enter P4 ROM download mode, and recover via USB
+with a matching full image. Do not guess or force the flash if identification fails.
 
 No current T3CAN-P4-PROMAX binary is claimed by this repository until it is
 built from the adapted source. Do not treat historical upstream manifests as
