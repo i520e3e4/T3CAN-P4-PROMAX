@@ -65,11 +65,11 @@ While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti
 
 ## Dashboard preview
 
-The screenshots show the Wireless and Diagnostics pages rendered from the current firmware's embedded dashboard (`index_html.h`). These are offline captures: the device is disconnected, and values shown are interface defaults or placeholders, not hardware readings.
+The screenshots show the Wireless and Diagnostics pages rendered from the Simplified Chinese firmware's embedded dashboard. These are offline captures: the device is disconnected, and values shown are interface defaults or placeholders, not hardware readings.
 
 <p align="center">
-  <img src="docs/images/firmware-wireless.png" alt="Firmware dashboard offline: Wireless settings" width="340" />
-  <img src="docs/images/firmware-diagnostics.png" alt="Firmware dashboard offline: Diagnostics categories" width="340" />
+  <img src="docs/images/firmware-wireless-zh-CN.png" alt="Chinese firmware dashboard offline: Wireless settings" width="340" />
+  <img src="docs/images/firmware-diagnostics-zh-CN.png" alt="Chinese firmware dashboard offline: Diagnostics categories" width="340" />
 </p>
 
 ---

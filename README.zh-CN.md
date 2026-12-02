@@ -65,11 +65,11 @@ J_CAN 7/8 是可选的地和低压输入路径，不是 CAN 信号。**不建议
 
 ## 控制面板预览
 
-下图是从当前固件内嵌网页（`index_html.h`）截取的「无线设置」和「诊断」页面。截图时未连接板子，界面显示 `Disconnected`；温度、运行时间等没有实测数据，其他状态也可能只是界面的默认值。
+下图来自中文版固件内嵌的「无线连接」和「诊断」页面。截图时未连接板子，界面显示「已断开」；温度、运行时间等没有实测数据，其他状态也可能只是界面的默认值。
 
 <p align="center">
-  <img src="docs/images/firmware-wireless.png" alt="固件界面离线截图：无线设置" width="340" />
-  <img src="docs/images/firmware-diagnostics.png" alt="固件界面离线截图：诊断分类" width="340" />
+  <img src="docs/images/firmware-wireless-zh-CN.png" alt="中文固件离线截图：无线连接" width="340" />
+  <img src="docs/images/firmware-diagnostics-zh-CN.png" alt="中文固件离线截图：诊断" width="340" />
 </p>
 
 ## 编译与刷写
