@@ -1,7 +1,7 @@
-# T3CAN-P4-PROMAX firmware (`P4can-universal-noreboot-plus` 3.35.3.8)
+# T3CAN-P4-PROMAX 专用固件（`P4can-universal-noreboot-plus` 3.35.3.8）
 
-> This repository is the T3CAN-P4-PROMAX hardware adaptation of
-> `VictorHall6055/P4can-universal-noreboot-plus`.
+> This repository is a dedicated hardware adaptation for the T3CAN-P4-PROMAX
+> custom PCB. It is not a generic P4-CAN firmware package.
 
 ## T3CAN-P4-PROMAX hardware target
 
@@ -16,8 +16,12 @@ CAN3 / PARTY    TX GPIO26  RX GPIO27
 ```
 
 The C6 Hosted/SDIO wiring is internal to the module. See
-[`T3CAN-P4-PROMAX-HARDWARE.md`](T3CAN-P4-PROMAX-HARDWARE.md) for the full
-pin and module notes.
+[`T3CAN-P4-PROMAX-HARDWARE.md`](T3CAN-P4-PROMAX-HARDWARE.md) and
+[`T3CAN-P4-PROMAX-VERIFICATION.md`](T3CAN-P4-PROMAX-VERIFICATION.md) for
+the hardware evidence and first-article checks.
+
+**Do not use this project with the `-U` module, an ESP32-C5 companion, a
+16 MB flash board, MCP2515 hardware, or Flipper Zero hardware.**
 
 For this board use the C6-only build entry point:
 
@@ -29,7 +33,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6
 
 An enhanced ESP32-P4 Tesla CAN gateway firmware built upon **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** (`v3.35.3-norestart2`) and integrated with verified lighting & pilot interactions inspired by **[i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more)**. Maintainer / Authors: **一缕微光**, LP_YL, XBmod, Frizull, 3dfx, SupXL.
 
-While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). Both **ESP32-P4 + ESP32-C5** (5 GHz Dual-Band & Wi-Fi 6) and **ESP32-P4 + ESP32-C6** (2.4 GHz Wi-Fi 6) boards are supported with 32 MB flash builds.
+While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). This repository builds the integrated ESP32-C6 target used by T3CAN-P4-PROMAX.
 
 > **v3.35.3.8 Updates**:
 > - Optimized auto-shift interaction logic.
@@ -66,18 +70,14 @@ Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so p
   <img src="docs/images/wifi-repeater.png" alt="Wi-Fi Repeater Mode with NAPT & DNS" width="380" />
 </p>
 
-### 3. ESP32-P4 + ESP32-C5 Wi-Fi Fix, Dual-Band Wi-Fi 6 (`802.11ax`) & Access Address (`192.168.4.1` / `100.100.1.1`)
-- **ESP-Hosted C5 Compatibility Fix (`tools/patch_c5_hosted.py`)**: Patches `libespressif__esp_hosted.a(transport_drv.c.obj)` (`process_priv_communication`) so ESP32-P4 recognizes the ESP32-C5 slave chip ID (`23` / `esp32c5`) instead of rejecting it as C6-only (`13`), resolving the "C5 board boots with no Wi-Fi" issue.
-- **Dual-Band & Wi-Fi 6 UI Controls (`#panelWireless`)**: On C5 hardware (`P4CAN_HOSTED_C5`), exposes **Band Mode** (`2.4G+5G Auto` / `5G Only` / `2.4G Only`), **AP Channel** (`Auto`, 2.4 GHz Ch 1–11, 5 GHz Ch 36–165), and **Wi-Fi 6 (`802.11ax`)** toggle persisted in NVS (with a toggleable compatibility fallback to 11n/ac for older client devices). Automatically hides 5 GHz controls on C6 hardware.
-- **Selectable Dashboard Access IP**: Choose between **`192.168.4.1`** (default) and **`100.100.1.1`** (pseudo-public IP) persisted in NVS, enabling access on devices/clients that restrict `192.168.x.x` private subnets.
+### 3. ESP32-C6 Wi-Fi 6 & access address (`192.168.4.1` / `100.100.1.1`)
+- The integrated C6 provides 2.4 GHz Wi-Fi 6 through the module's internal Hosted/SDIO link.
+- The dashboard can use `192.168.4.1` by default or the optional `100.100.1.1` access address.
+- C5-only dual-band options and the C5 binary patch are not part of this board target.
 
-<p align="center">
-  <img src="docs/images/wifi-c5-wifi6.png" alt="ESP32-C5 Dual-Band 5GHz & Wi-Fi 6 Radio Settings" width="380" />
-</p>
-
-### 4. Top-Right MCU Temp / Uptime & Dynamic C5/C6 CAN GPIO Editor
+### 4. Top-Right MCU Temp / Uptime & CAN GPIO diagnostics
 - **Live MCU Temp & Uptime (`#topSysMeta`)**: Samples ESP32-P4's internal thermal sensor (`temperatureRead()`, cached every 2 s) and streams `chipTempC` + `uptimeS` across snapshot endpoints to the global top-right status header.
-- **Editable CAN GPIO Mapping for Both C5 & C6**: Fixed `canGpioResponse` validation mismatch when C5 firmware allows `GPIO 6`, and added a **Custom CAN Wiring? Edit CAN GPIO** button directly on the first-boot Vehicle Setup screen so boards with non-default transceiver pinouts can be reconfigured before selecting a vehicle profile.
+- **CAN GPIO diagnostics**: The dashboard exposes the configured mapping, while this board's production defaults remain fixed at GPIO20/21, GPIO22/23 and GPIO26/27.
 
 <p align="center">
   <img src="docs/images/home-overview.png" alt="Home Dashboard with MCU Temperature and Uptime" width="380" />
@@ -99,25 +99,30 @@ Download APK directly: **[P4can-App-v1.3.0-multi-mode.apk](android-app/P4can-App
 
 ## Building & Flashing Firmware
 
-> ⚠️ **32 MB ESP32-P4 REV3.X boards ONLY** (`app5M_fat24M_32MB`). Do **not** flash onto 16 MB boards, and do **not** mix up **C5** and **C6** builds (wrong companion firmware causes missing Wi-Fi).
+> ⚠️ **Only the T3CAN-P4-PROMAX board target is supported:** Waveshare ESP32-P4-Module-32MB (SKU 32604), integrated ESP32-C6, 32 MB Flash, PSRAM enabled, and `app5M_fat24M_32MB`. Do not flash a C5 build, a `-U` build, a 16 MB image, or an image meant for another P4 board.
 
-### Build Targets (`Compile-P4-C5-C6.ps1`)
+### Build target (`Compile-T3CAN-P4-PROMAX-C6.ps1`)
 Requires **Arduino CLI** + **esp32 Arduino core `3.3.12`** (3.3.13 renamed TWAI HAL symbols and will not compile) + Python 3:
 
 ```powershell
-cd P4can-universal-noreboot
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-P4-C5-C6.ps1
+cd T3CAN-P4-PROMAX
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6.ps1
 ```
 
 Outputs to `Final-Build/`:
-| Variant | Companion Radio | Language | OTA Update (`.bin`) | Full Flash Merged (`.merged.bin`) |
-| --- | --- | --- | --- | --- |
-| C5 中文版 | ESP32-C5 (5 GHz + Wi-Fi 6) | 简体中文 | `P4can-universal-noreboot.C5.zh-CN.OTA.REV3.X.bin` | `P4can-universal-noreboot.C5.zh-CN.FULLFLASH.REV3.X.merged.bin` |
-| C5 English | ESP32-C5 (5 GHz + Wi-Fi 6) | English | `P4can-universal-noreboot.C5.en.OTA.REV3.X.bin` | `P4can-universal-noreboot.C5.en.FULLFLASH.REV3.X.merged.bin` |
-| C6 中文版 | ESP32-C6 (2.4 GHz Wi-Fi 6) | 简体中文 | `P4can-universal-noreboot.C6.zh-CN.OTA.REV3.X.bin` | `P4can-universal-noreboot.C6.zh-CN.FULLFLASH.REV3.X.merged.bin` |
-| C6 English | ESP32-C6 (2.4 GHz Wi-Fi 6) | English | `P4can-universal-noreboot.C6.en.OTA.REV3.X.bin` | `P4can-universal-noreboot.C6.en.FULLFLASH.REV3.X.merged.bin` |
 
-Check [Final-Build/manifest.json](Final-Build/manifest.json) and GitHub **Releases** for prebuilt binaries and SHA-256 checksums.
+| Target | Language | Image |
+| --- | --- | --- |
+| Integrated ESP32-C6 | English | `P4can-universal-noreboot.C6.en.*.bin` |
+| Integrated ESP32-C6 | 简体中文 | `P4can-universal-noreboot.C6.zh-CN.*.bin` |
+
+Use the `FULLFLASH` image for the first USB flash and the `OTA` image only for
+later application updates after the board is already running the matching
+partition table.
+
+No current T3CAN-P4-PROMAX binary is claimed by this repository until it is
+built from the adapted source. Do not treat historical upstream manifests as
+images for this board.
 
 ---
 
@@ -134,7 +139,7 @@ Heartfelt thanks to the authors and contributors of the two source projects that
 
 > [!CAUTION]
 > 1. **Private / Closed-Course Testing Only**: Modifying or injecting CAN bus frames alters vehicle lighting, Autopilot/Summon prompts, and drivetrain/shift behaviors. **Never** test unverified configurations or strobe/high-beam/rear-fog features on public roads; always comply with local traffic regulations.
-> 2. **Hardware & Flash Compatibility**: Flash **only** onto compatible **ESP32-P4 (REV3.X, 32 MB Flash)** boards and match the exact companion chip (**C5** vs **C6**). Flashing a 16 MB board or wrong GPIO wiring can brick the device or damage CAN transceivers. **Always disconnect vehicle power before changing CAN wiring or GPIO assignments.**
+> 2. **Hardware & Flash Compatibility**: Flash only the C6 build produced for the T3CAN-P4-PROMAX target: ordinary Waveshare ESP32-P4-Module-32MB (SKU 32604), 32 MB Flash, PSRAM enabled, and the `20/21`, `22/23`, `26/27` CAN mapping. A C5, `-U`, 16 MB, or other-board image can prevent boot or misroute CAN. **Always disconnect vehicle power before changing CAN wiring or GPIO assignments.**
 > 3. **No Warranty / No Affiliation**: Provided "AS IS" under **GPL-3.0-or-later** (see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md)). This project is **not** affiliated with or endorsed by Tesla, Inc. All risks related to vehicle safety, warranty, insurance, or regulatory compliance rest solely with the user.
 
 ---
