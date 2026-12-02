@@ -78,4 +78,7 @@ Arduino-ESP32: 3.3.12
 | 5 | CAN3 / PARTY | 2 | Party CAN_H |
 | 6 | CAN3 / PARTY | 3 | Party CAN_L |
 
-X179 的 Pin 1 是车辆 `+12V`，Pin 20 是车辆 `GND`。它们**不接入 J_CAN**；T3CAN-P4-PROMAX 按本板设计通过 USB-C 5V 供电。更换 CAN 线束前断开车辆和 PCB 电源，确认 X179 图按 Vehicle Side 方向阅读。
+| 7 | GND 参考地（可选） | X179 Pin 20（GND） | 仅供有明确需求的实验接线 |
+| 8 | LV_RAW 预留低压输入（可选） | X179 Pin 1（+12V） | 不建议接车辆 12V |
+
+J_CAN 7/8 是可选的地和低压输入路径，并非 CAN 信号。即使自行改线尝试，也不建议从车辆线束取 12V：可能损坏空调/车身供电相关系统，并产生不可预知风险。T3CAN-P4-PROMAX 按本板设计通过 USB-C 5V 供电。X179 Pin 1 是车辆 `+12V`、Pin 20 是车辆 `GND`；只有在完整核对 PCB 电源路径、保险和防反接保护后，才可由具备资质的人员进行封闭台架实验。默认不要接。

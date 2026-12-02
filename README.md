@@ -34,13 +34,18 @@ Connect only the six CAN signal wires:
 | 4 | CAN2 / CHASSIS | 14 | Chassis CAN_L |
 | 5 | CAN3 / PARTY | 2 | Party CAN_H |
 | 6 | CAN3 / PARTY | 3 | Party CAN_L |
+| 7 | Optional GND reference | X179 pin 20 (GND) | Optional experimental path |
+| 8 | Optional LV_RAW input | X179 pin 1 (+12V) | Do not use for normal operation |
 
 ![J_CAN to X179 wiring](docs/T3CAN-P4-PROMAX-X179-WIRING.svg)
 
-X179 pin 1 is vehicle `+12V` and pin 20 is vehicle `GND`; **do not connect
-either to `J_CAN`**. This PCB is powered through USB-C 5V. Read the X179
-diagram from the vehicle-side orientation shown and disconnect vehicle and PCB
-power before changing the harness.
+J_CAN 7/8 are optional ground and low-voltage input paths, not CAN signals.
+Do not use the vehicle 12V path for normal operation: it may damage the
+vehicle HVAC/body power system and create unknown risks. This PCB is designed
+to be powered through USB-C 5V. Only qualified personnel should consider a
+closed-bench experiment after checking the complete PCB protection path; leave
+J_CAN 7/8 disconnected by default. Read the X179 diagram from the vehicle-side
+orientation shown and disconnect vehicle and PCB power before changing the harness.
 
 For this board use the C6-only build entry point:
 
