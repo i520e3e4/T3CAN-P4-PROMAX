@@ -76,9 +76,15 @@ J_CAN 7/8 是可选的地和低压输入路径，不是 CAN 信号。**不建议
 
 [台架诊断预发行版 `bench-v0.1.0`](https://github.com/i520e3e4/T3CAN-P4-PROMAX/releases/tag/bench-v0.1.0) 提供两个 USB 完整镜像，用于串口诊断、C6 无线检查和三路 CAN 只监听。两份镜像均已通过编译，尚未上板验证，均不含 Web 控制面板或 OTA 功能。目前没有可下载的控制面板固件；上面的截图仅供预览。
 
+### 浏览器一键烧录（免安装）
+
+用电脑版 Chrome 或 Edge 打开 <https://flash.686423.xyz>。页面通过 USB Web Serial 读取 P4 芯片修订版和 Flash 容量，自动从最新 GitHub Release 中选择对应的 `prev3` 或 `postv3` 镜像，校验 SHA-256 后以压缩方式写入完整 32 MB 镜像。以下情况页面会停止烧录：芯片不是 ESP32-P4、Flash 不是 32 MB、启用了 Secure Boot 或 Secure Download、校验值不匹配。新固件发布后页面会自动读取，无需改网页。Firefox、Safari 和手机浏览器不支持 Web Serial。
+
+网页烧录和手动 esptool 写入的是同一份发布资产。镜像是从 `0x0` 开始的整片合并镜像，会一并覆盖 NVS 分区，从而清掉旧固件可能保存的 `p4gpio/map` GPIO 映射。
+
 ### 烧录前选择 P4 芯片版本
 
-**烧录工具可以识别芯片，但不会替你在两个 `.bin` 文件之间选版本。** 用 USB-C 数据线连接板子，先用 esptool 5.x 读取实际芯片修订版和 Flash 容量（此命令不写入 Flash）：
+**网页烧录会自动识别并选择镜像；手动烧录时，工具不会替你在两个 `.bin` 文件之间选版本。** 用 USB-C 数据线连接板子，先用 esptool 5.x 读取实际芯片修订版和 Flash 容量（此命令不写入 Flash）：
 
 ```powershell
 esptool --chip esp32p4 --port COMx flash-id

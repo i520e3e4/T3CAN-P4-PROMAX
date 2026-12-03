@@ -1,0 +1,9 @@
+# These HTML files are embedded as raw bytes; keep them identical across OSes.
+/dashboard_source.html text eol=lf
+/zh-CN/dashboard_source.zh-CN.html text eol=lf
+# webflash embeds these files into the Worker bundle; keep the bytes stable.
+/webflash/src/index.html text eol=lf
+/webflash/src/style.css text eol=lf
+/webflash/src/app.js text eol=lf
+/webflash/src/lib.js text eol=lf
+/webflash/src/worker.js text eol=lf

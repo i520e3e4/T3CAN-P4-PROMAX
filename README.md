@@ -106,10 +106,17 @@ Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so p
 
 The [bench-v0.1.0 prerelease](https://github.com/i520e3e4/T3CAN-P4-PROMAX/releases/tag/bench-v0.1.0) provides two USB full-flash images. Both use Arduino-ESP32 Core `3.3.12` and provide USB serial diagnostics, C6 Wi-Fi checks, and three listen-only CAN channels. They have been compiled but not tested on physical hardware. There is currently no downloadable dashboard or OTA image; the dashboard screenshots above are a preview.
 
+### Flash from the browser (no install)
+
+Open <https://flash.686423.xyz> in desktop Chrome or Edge. The page reads the P4 chip revision and flash size over USB Web Serial, picks the matching `prev3` or `postv3` image from the latest GitHub release, verifies its SHA-256, and writes the full 32 MB image compressed over the wire. It refuses to continue if the chip is not an ESP32-P4, the flash is not 32 MB, Secure Boot or Secure Download is enabled, or the checksum does not match. The page lists new releases automatically, so no rebuild is needed when a firmware tag is published. Firefox, Safari, and mobile browsers do not support Web Serial.
+
+Both the browser flasher and the manual esptool path write the same release assets. Because the images are full-flash merges starting at `0x0`, they also replace the NVS partition, which clears any stale `p4gpio/map` GPIO mapping left by an older firmware.
+
 ### Choose the ESP32-P4 revision before flashing
 
-The flash tool can identify the chip, but it does not choose between the two
-image files. With an esptool 5.x installation, run the read-only check below,
+The browser flasher identifies the chip and selects the image automatically. When
+flashing manually, the flash tool does not choose between the two image files.
+With an esptool 5.x installation, run the read-only check below,
 replacing `COMx` with the actual port. Verify the chip type, revision, and 32 MB
 detected flash size before selecting an image.
 

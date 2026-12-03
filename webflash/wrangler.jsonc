@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "t3can-flash",
+  "main": "dist/worker.js",
+  "compatibility_date": "2025-10-01",
+  "routes": [
+    {
+      "pattern": "flash.686423.xyz",
+      "custom_domain": true
+    }
+  ]
+}
