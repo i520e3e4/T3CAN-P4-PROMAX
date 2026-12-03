@@ -50,12 +50,6 @@ closed-bench experiment after checking the complete PCB protection path; leave
 J_CAN 7/8 disconnected by default. Read the X179 diagram from the vehicle-side
 orientation shown and disconnect vehicle and PCB power before changing the harness.
 
-For this board use the C6-only build entry point:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6.ps1
-```
-
 The firmware is based on `P4can-universal-noreboot-plus` 3.35.3.8. See the acknowledgements below for upstream credits.
 
 While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). This repository builds the integrated ESP32-C6 target used by T3CAN-P4-PROMAX.
@@ -106,24 +100,11 @@ Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so p
 
 ---
 
-## Building & Flashing Firmware
+## Downloads and flashing
 
 > **Only the T3CAN-P4-PROMAX board target is supported:** Waveshare ESP32-P4-Module-32MB (SKU 32604), integrated ESP32-C6, 32 MB Flash, PSRAM enabled, and `app5M_fat24M_32MB`. Do not flash a C5 build, a `-U` build, a 16 MB image, or an image meant for another P4 board.
 
-### Build target (`Compile-T3CAN-P4-PROMAX-C6.ps1`)
-Requires **Arduino CLI** + **esp32 Arduino core `3.3.12`** (3.3.13 renamed TWAI HAL symbols and will not compile) + Python 3:
-
-```powershell
-cd T3CAN-P4-PROMAX
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6.ps1
-```
-
-Outputs to `Final-Build/`:
-
-| Target | Language | Image |
-| --- | --- | --- |
-| Integrated ESP32-C6 | English | `P4can-universal-noreboot.C6.en.*.bin` |
-| Integrated ESP32-C6 | Simplified Chinese | `P4can-universal-noreboot.C6.zh-CN.*.bin` |
+The [bench-v0.1.0 prerelease](https://github.com/i520e3e4/T3CAN-P4-PROMAX/releases/tag/bench-v0.1.0) provides two USB full-flash images. Both use Arduino-ESP32 Core `3.3.12` and provide USB serial diagnostics, C6 Wi-Fi checks, and three listen-only CAN channels. They have been compiled but not tested on physical hardware. There is currently no downloadable dashboard or OTA image; the dashboard screenshots above are a preview.
 
 ### Choose the ESP32-P4 revision before flashing
 
@@ -136,26 +117,18 @@ detected flash size before selecting an image.
 esptool --chip esp32p4 --port COMx flash-id
 ```
 
-| Detected P4 revision | Arduino-ESP32 3.3.12 `ChipVariant` | Image filename suffix |
+| Detected P4 revision | Arduino-ESP32 3.3.12 `ChipVariant` | Download from Releases |
 | --- | --- | --- |
-| Before `v3.00`, including `v1.x` and `v2.x` | `prev3` | `REV1.X` (legacy filename label) |
-| `v3.00` or newer | `postv3` | `REV3.X` |
+| Before `v3.00`, including `v1.x` and `v2.x` | `prev3` | `T3CANBench-C6-prev3-FULLFLASH.merged.bin` |
+| `v3.00` or newer | `postv3` | `T3CANBench-C6-postv3-FULLFLASH.merged.bin` |
 
-These suffixes refer to the P4 silicon, not the PCB or firmware version.
-The board build script defaults to `postv3`; pass `-IncludePrev3` to build both.
-Use the matching C6 `FULLFLASH` image for the first USB flash. Use an `OTA`
-image only for an application update on a board with the matching partition
-table and silicon variant.
+Choose by P4 silicon revision. Both downloads are USB full-flash images for bench testing; neither supports OTA. The release page includes SHA-256 checksums.
 
 A mismatched image may still write successfully but fail to boot, reboot
 repeatedly, or show peripheral failures. The variants use different low-level
 chip configurations and default CPU clocks. If the wrong image was written,
 disconnect the vehicle harness, enter P4 ROM download mode, and recover via USB
 with a matching full image. Do not guess or force the flash if identification fails.
-
-No current T3CAN-P4-PROMAX binary is claimed by this repository until it is
-built from the adapted source. Do not treat historical upstream manifests as
-images for this board.
 
 ---
 

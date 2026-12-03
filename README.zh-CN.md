@@ -72,23 +72,9 @@ J_CAN 7/8 是可选的地和低压输入路径，不是 CAN 信号。**不建议
   <img src="docs/images/firmware-diagnostics-zh-CN.png" alt="中文固件离线截图：诊断" width="340" />
 </p>
 
-## 编译与刷写
+## 固件下载与刷写
 
-环境要求：Arduino CLI、Arduino-ESP32 3.3.12、Python 3。
-
-```text
-FlashSize=32M
-Partition=app5M_fat24M_32MB
-PSRAM=enabled
-USB=hwcdc
-CDC on boot=enabled
-Hosted=C6
-```
-
-```powershell
-cd T3CAN-P4-PROMAX
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Compile-T3CAN-P4-PROMAX-C6.ps1
-```
+[台架诊断预发行版 `bench-v0.1.0`](https://github.com/i520e3e4/T3CAN-P4-PROMAX/releases/tag/bench-v0.1.0) 提供两个 USB 完整镜像，用于串口诊断、C6 无线检查和三路 CAN 只监听。两份镜像均已通过编译，尚未上板验证，均不含 Web 控制面板或 OTA 功能。目前没有可下载的控制面板固件；上面的截图仅供预览。
 
 ### 烧录前选择 P4 芯片版本
 
@@ -100,14 +86,12 @@ esptool --chip esp32p4 --port COMx flash-id
 
 将 `COMx` 换成实际串口号。查看输出中的 `Chip type`、`revision` 和 `Detected flash size`。确认是 ESP32-P4 且 Flash 为 32 MB，再按下表选择：
 
-| 实物 P4 修订版 | Arduino-ESP32 3.3.12 的 `ChipVariant` | 本项目文件名后缀 |
+| 实物 P4 修订版 | Arduino-ESP32 3.3.12 的 `ChipVariant` | Releases 台架镜像 |
 | --- | --- | --- |
-| 低于 `v3.00`，如 `v1.x`、`v2.x` | `prev3` | `REV1.X`（历史命名，也包含低于 `v3.00` 的其他修订版） |
-| `v3.00` 及以上，如 `v3.2` | `postv3` | `REV3.X` |
+| 低于 `v3.00`，如 `v1.x`、`v2.x` | `prev3` | `T3CANBench-C6-prev3-FULLFLASH.merged.bin` |
+| `v3.00` 及以上，如 `v3.2` | `postv3` | `T3CANBench-C6-postv3-FULLFLASH.merged.bin` |
 
-`REV1.X` / `REV3.X` 指的是 P4 芯片修订版，不是 PCB 版本，也不是固件版本号。只知道模组是 `ESP32-P4-Module-32MB` 还不足以选定镜像。专用脚本默认构建 `postv3`，需要 `prev3` 时加 `-IncludePrev3`，会同时构建两种修订版。
-
-首次 USB 烧录选对应修订版的 **`C6.zh-CN.FULLFLASH`** 镜像。`OTA` 包仅用于已有匹配分区表的设备，更新时仍须选择相同芯片变体。
+以检测到的 P4 芯片修订版选镜像。两份台架镜像均为 USB 完整镜像，不能通过网页 OTA 上传。发行页提供 SHA-256 校验文件。
 
 **刷错可能出现无法启动、反复重启或外设工作异常。** 两种构建使用不同的底层芯片配置和默认 CPU 频率；即使烧录进度到 100%，也不代表镜像匹配。如果烧错，保持车辆线束断开，让板子进入 P4 ROM 下载模式，再通过 USB 使用正确修订版的完整镜像恢复。读不到修订版或容量时，先不要猜选、不要强刷。
 
