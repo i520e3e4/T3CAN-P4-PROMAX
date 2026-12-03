@@ -73,7 +73,7 @@ P4 与模组内部 ESP32-C6 的 Hosted/SDIO 定义仍然保留：`CLK=18`、`CMD
 - Arduino-ESP32 Core 3.3.12 下，独立台架诊断程序的 `prev3`、`postv3` 两个镜像已编译，实物未验证。
 - 构建打包模拟测试通过。网页校验发现 Windows 检出时的 CRLF 会使 HTML 与内嵌 gzip 解压结果字节不一致；仓库已为两份参与嵌入的 HTML 指定 LF。单独排除换行差异后，现有完整网页测试仍会在扫描历史 `CHANGELOG.md` 时失败，因此不能视为全套测试通过。
 - 仓库主固件和台架诊断程序是不同构建目标。台架镜像通过编译不能证明主固件通过编译或已完成硬件兼容验收。
-- 在线烧录站 <https://flash.686423.xyz> 已部署为 Cloudflare Worker `t3can-flash`，自定义域 `flash.686423.xyz` 已从旧 Worker `freedom-flash` 切换过来。已验证：`/api/manifest` 能读取 `bench-v0.1.0` 的 `prev3`/`postv3` 条目并给出 SHA-256；经 Worker 下载的 32 MB `postv3` 镜像 SHA-256 与发布值一致；`Range` 请求返回 206；非法路径返回 400。浏览器端连接、修订版自动匹配和实际写入仍未在实物板上验证。
+- 在线烧录站 <https://flash.686423.xyz> 已部署为 Cloudflare Worker `t3can-flash`，自定义域 `flash.686423.xyz` 已从旧 Worker `freedom-flash` 切换过来。已验证：`/api/manifest` 能读取 `bench-v0.1.0` 的 `prev3`/`postv3` 条目并给出 SHA-256；经 Worker 下载的两份 32 MB 镜像 SHA-256 均与发布值一致；`Range` 请求返回 206；非法路径返回 400。浏览器端连接、修订版自动匹配和实际写入仍未在实物板上验证。
 - 在线烧录站不依赖构建时写死版本：运行时读取 GitHub Releases（优先公共镜像，失败时回退 GitHub API），因此新固件发布后无需重新部署网页。上游不可用时会退回最近一次成功清单。
 
 ## 尚未由软件证明的首件项目
