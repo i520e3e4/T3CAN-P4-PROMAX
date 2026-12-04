@@ -393,7 +393,7 @@ static void p4DnsHandleDiscoverUdp(WiFiUDP &udpDisc, bool &worked) {
 #ifdef FW_VERSION
     const char *fwStr = FW_VERSION;
 #else
-    const char *fwStr = "3.35.3.8";
+    const char *fwStr = "3.35.3.10";
 #endif
     const int jLen = snprintf(
         jbuf, sizeof(jbuf),

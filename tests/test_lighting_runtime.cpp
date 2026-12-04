@@ -42,15 +42,15 @@ int main(){
  reset();assert(lightingSettingsSave(true,0));body();stalk(0);lightingService();assert(sent.empty());
  stalk(2,0,1);lightingService();assert(!lightingState.run.running&&sent.empty());
  stalk(2);assert(lightingState.run.running);lightingService();assert(sent.size()==1&&sent.back().can_id==0x3e9);
- assert(sent.back().bus==0&&sent.back().data[0]==0xf1&&(sent.back().data[1]&0x18)==0x10&&(sent.back().data[3]&1)==0);
+ assert(sent.back().bus==0&&sent.back().data[0]==0xf1&&(sent.back().data[1]&0x98)==0x10&&(sent.back().data[3]&1)==1);
  assert(sent.back().data[7]==teslaAdditiveChecksumPure(0x3e9,sent.back().data));
- // Car returns idle: a continuous-counter four-PUSH train, 10ms apart.
+ // Car returns idle: a continuous-counter four-PULL train, 10ms apart.
  now=230;fresh();stalk(0);body();dark();lightingService();
  int pushes=0;uint8_t prev=7;
  for(int i=0;i<4;i++){
   if(i){now+=10;fresh();lightingService();}
   const auto &f=sent.back();assert(f.can_id==0x249&&f.bus==0&&f.can_dlc==4);
-  assert(((f.data[1]>>4)&3)==2&&(f.data[1]&15)==((prev+1)&15));prev=f.data[1]&15;
+  assert(((f.data[1]>>4)&3)==1&&(f.data[1]&15)==((prev+1)&15));prev=f.data[1]&15;
   assert(f.data[2]==0xb0&&f.data[3]==0x31&&f.data[0]==leftStalkChecksumPure(f.data,prev));pushes++;
   auto copy=f;lightingObserve(0,0x249,4,copy.data,3,now+1);assert(lightingState.run.running);
  }

@@ -30,13 +30,16 @@ static uint32_t p4NetworkSlaveVersion[3] = {};
 #ifdef P4CAN_HOSTED_C5
 static constexpr bool p4WifiSupports5g = true;
 static constexpr uint8_t p4WifiDefaultBand = P4_WIFI_BAND_AUTO;
+static constexpr bool p4WifiDefaultWifi6 = true;
 #else
 static constexpr bool p4WifiSupports5g = false;
 static constexpr uint8_t p4WifiDefaultBand = P4_WIFI_BAND_2G;
+// C6 仅支持 2.4GHz：默认关闭 802.11ax (使用高兼容 11b/g/n HT20)，避免手机四次握手超时误报“密码错误”
+static constexpr bool p4WifiDefaultWifi6 = false;
 #endif
 static uint8_t p4WifiBandCfg = p4WifiDefaultBand;
 static uint16_t p4WifiApChanCfg = 0; // 0 = 自动（C5 默认 ch36 / C6 默认 ch1）
-static bool p4Wifi6Cfg = true;       // 802.11ax Wi-Fi 6
+static bool p4Wifi6Cfg = p4WifiDefaultWifi6;
 static uint8_t p4WifiApIpModeCfg = P4_WIFI_AP_IP_DEFAULT;
 static int32_t p4WifiLastBandErr = 0;
 static int32_t p4WifiLastProtoErr = 0;
@@ -91,13 +94,18 @@ static void p4WifiRadioLoad() {
   p4WifiRadioLoaded = true;
   p4WifiBandCfg = p4WifiDefaultBand;
   p4WifiApChanCfg = 0;
-  p4Wifi6Cfg = true;
+  p4Wifi6Cfg = p4WifiDefaultWifi6;
   p4WifiApIpModeCfg = P4_WIFI_AP_IP_DEFAULT;
   Preferences p;
   if (p.begin("wifiap", true)) {
     uint8_t bm = p.getUChar("band_mode", p4WifiDefaultBand);
     uint16_t ch = p.getUShort("ap_chan", 0);
-    bool ax = p.getBool("wifi6", true);
+#ifdef P4CAN_HOSTED_C5
+    bool ax = p.getBool("wifi6", p4WifiDefaultWifi6);
+#else
+    // C6 使用独立键 "wifi6_c6"；旧版本默认保存过的 wifi6=true 不再强行启用 11ax
+    bool ax = p.getBool("wifi6_c6", p4WifiDefaultWifi6);
+#endif
     uint8_t ipm = p.getUChar("ap_ip_mode", P4_WIFI_AP_IP_DEFAULT);
     p.end();
     if (!p4WifiSupports5g || bm > P4_WIFI_BAND_5G) bm = p4WifiSupports5g ? bm : P4_WIFI_BAND_2G;
@@ -120,7 +128,11 @@ static bool p4WifiRadioSave(uint8_t bandMode, uint16_t apChan, bool wifi6,
   if (!p.begin("wifiap", false)) return false;
   const bool ok = p.putUChar("band_mode", bandMode) == 1 &&
                   p.putUShort("ap_chan", apChan) == sizeof(uint16_t) &&
+#ifdef P4CAN_HOSTED_C5
                   p.putBool("wifi6", wifi6) == 1 &&
+#else
+                  p.putBool("wifi6_c6", wifi6) == 1 &&
+#endif
                   p.putUChar("ap_ip_mode", apIpMode) == 1;
   p.end();
   if (ok) {
@@ -151,6 +163,12 @@ static void p4WifiApplyRadioSettings() {
   protos.ghz_2g = (bm == WIFI_BAND_MODE_5G_ONLY) ? 0 : p2;
   protos.ghz_5g = (bm == WIFI_BAND_MODE_2G_ONLY) ? 0 : p5;
   p4WifiLastProtoErr = (int32_t)esp_wifi_set_protocols(WIFI_IF_AP, &protos);
+#ifdef P4CAN_HOSTED_C5
+  const bool useHt20 = (bm == WIFI_BAND_MODE_2G_ONLY) || (p4WifiEffectiveChannel() <= 14);
+#else
+  const bool useHt20 = true;
+#endif
+  (void)esp_wifi_set_bandwidth(WIFI_IF_AP, useHt20 ? WIFI_BW_HT20 : WIFI_BW_HT40);
   const wifi_mode_t m = WiFi.getMode();
   if (m == WIFI_MODE_STA || m == WIFI_MODE_APSTA) {
     (void)esp_wifi_set_protocols(WIFI_IF_STA, &protos);
@@ -271,6 +289,11 @@ static bool p4NetworkStartAp(const char *ssid, const char *password) {
     apOk = WiFi.softAP(ssid, password, 1);
   }
   if (!apOk) { p4NetworkPhase = P4_NET_AP_FAILED; return false; }
+  // AP 启动后复写协议/20MHz带宽与禁用休眠，确保存活与握手兼容性
+  WiFi.setSleep(false);
+  (void)esp_wifi_set_ps(WIFI_PS_NONE);
+  (void)WiFi.AP.bandwidth((!p4WifiSupports5g || WiFi.channel() <= 14) ? WIFI_BW_HT20 : WIFI_BW_HT40);
+  p4WifiApplyRadioSettings();
   p4NetworkApConfigEpoch++;
 #else
   if (!WiFi.softAPConfig(IPAddress(192,168,4,1), IPAddress(192,168,4,1), IPAddress(255,255,255,0))) {

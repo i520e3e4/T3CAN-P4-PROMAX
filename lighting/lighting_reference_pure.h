@@ -774,6 +774,8 @@ static constexpr uint8_t LIGHTING_3E9_DYNAMIC_BRAKE_MASK = 0x40u;
 // "head lamps on" is the value 2 (binary 10) sitting in bit4 with bit3 clear.
 static constexpr uint8_t LIGHTING_3E9_HIGH_BEAM_CLEAR = 0x18u;
 static constexpr uint8_t LIGHTING_3E9_HIGH_BEAM_SET = 0x10u;
+static constexpr uint8_t LIGHTING_3E9_OFF_REASON_D1_MASK = 0x80u;
+static constexpr uint8_t LIGHTING_3E9_OFF_REASON_D2_MASK = 0x03u;
 // DBC 1001 DAS_ahlbOverride = 24|1 -> d3 bit0. The reference clears it in the
 // same write as the decision, otherwise the body controller keeps its own
 // automatic high-beam answer and the decision above never takes effect.
@@ -1628,13 +1630,18 @@ static inline void lightingApplyApForcedHighBeamPure(uint8_t data[8], bool on,
                                                     bool clearAhlb) {
   if (data == nullptr) return;
   uint8_t d1 = (uint8_t)(data[LIGHTING_3E9_D1] & (uint8_t)~LIGHTING_3E9_HIGH_BEAM_CLEAR);
-  if (on) d1 = (uint8_t)(d1 | LIGHTING_3E9_HIGH_BEAM_SET);
+  if (on) {
+    d1 = (uint8_t)((d1 | LIGHTING_3E9_HIGH_BEAM_SET) & (uint8_t)~LIGHTING_3E9_OFF_REASON_D1_MASK);
+    data[LIGHTING_3E9_D2] =
+        (uint8_t)(data[LIGHTING_3E9_D2] & (uint8_t)~LIGHTING_3E9_OFF_REASON_D2_MASK);
+  }
   data[LIGHTING_3E9_D1] = d1;
-  // Only ever clear the override bit, never raise it - see the block comment
-  // above. Whether to clear it at all is the caller's A/B decision (cfg[6] bit5).
   if (clearAhlb) {
     data[LIGHTING_3E9_D3] =
         (uint8_t)(data[LIGHTING_3E9_D3] & (uint8_t)~LIGHTING_3E9_AHLB_OVERRIDE_MASK);
+  } else if (on) {
+    data[LIGHTING_3E9_D3] =
+        (uint8_t)(data[LIGHTING_3E9_D3] | LIGHTING_3E9_AHLB_OVERRIDE_MASK);
   }
 }
 

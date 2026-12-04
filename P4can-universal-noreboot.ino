@@ -79,8 +79,8 @@
 #include "text_format_arduino.h"
 #include "json_writer_arduino.h"
 
-// 上游 v3.35.3 基线 + P4can-No-Reboot 免重启 + 灯光/领航模式 + Wi-Fi 中继增强
-#define FW_VERSION "3.35.3.8"
+// 上游 v3.35.3 基线 + P4can-No-Reboot 免重启 + 灯光/领航/副驾座椅记忆 + Wi-Fi 稳定性增强
+#define FW_VERSION "3.35.3.10"
 
 #include "continuous_ap_fsm_pure.h"
 #include "p4can_core_state.h"
@@ -99,6 +99,7 @@
 #define P4_TLSSC_NR_PRIORITY_YIELD(nowMs) tlssNrPriorityYieldDue(nowMs)
 #define P4_LIGHTING_BODY_TX_SUPPORTED() (!activeProfileIsYl())
 #include "lighting/lighting_runtime.h"
+#include "seat_memory.h"
 // No-Reboot 侧独有、上游没有的两个模块：Wi-Fi 中继（AP+STA+NAPT+DNS过滤）与独立抓包
 #include "p4_dns_filter.h"
 #include "p4_uplink.h"
@@ -237,6 +238,7 @@ void setup() {
   gearShiftConfigLoad();
   serviceSettingsLoad();
   lightingSettingsLoad();
+  seatMemoryLoad();
   continuousApControlLoad();
   nagCfgLoad();
   summonCfgLoad();
@@ -313,6 +315,7 @@ void setup() {
   if (!recoveryStartCanTasks()) restartP4CanSafely();
   if(xTaskCreatePinnedToCore(gearShiftTask,"autoShift",12288,nullptr,2,nullptr,0)!=pdPASS)restartP4CanSafely();
   if(xTaskCreatePinnedToCore(lightingTask,"lighting",4096,nullptr,1,nullptr,0)!=pdPASS)restartP4CanSafely();
+  if(xTaskCreatePinnedToCore(seatMemoryTask,"seatMem",4096,nullptr,1,nullptr,0)!=pdPASS)restartP4CanSafely();
   // 免重启补发单独一个 100 ms 高优先级任务：确保防重启优先级高于灯光等周期性注入。
   if(xTaskCreatePinnedToCore(tlsscNrTask,"tlsscNr",4096,nullptr,3,nullptr,0)!=pdPASS)restartP4CanSafely();
   bootCaptureMarkOnce(&bootCapCanTasksStartedMs);

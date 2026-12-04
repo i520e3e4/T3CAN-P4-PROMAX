@@ -31,12 +31,12 @@
 #define P4_UP_ON "up_on"
 #define P4_UP_BOOT_GRACE_MS      4500u   // 启动前 4.5s 仅保纯 AP，确保手机第一时间搜到并稳定连上热点
 #define P4_UP_CONNECT_TIMEOUT_MS 8000u   // 仅在扫描命中目标 SSID 后发起单信道关联（8s 上限）
-#define P4_UP_SCAN_CH_MS         40u     // 单信道主动探测窗口（40ms < AP 信标周期 102.4ms，不断连）
+#define P4_UP_SCAN_CH_MS         30u     // 单信道主动探测窗口（30ms << AP 信标周期 102.4ms，避免 C5 失步断连）
 #define P4_UP_PROBE_GAP_IDLE_MS  260u    // 无 AP 客户端时每跳间隔 >=2 个完整信标周期
-#define P4_UP_PROBE_GAP_BUSY_MS  900u    // 有 AP 客户端时每跳间隔 >=9 个信标周期（占空比 <5%）
-#define P4_UP_RELINK_DELAY_MS    8000u   // 已连上游掉线后先退回纯 AP 喘息 8s 再探测
-#define P4_UP_RETRY_STEP1_MS     20000u
-#define P4_UP_RETRY_STEP2_MS     40000u
+#define P4_UP_PROBE_GAP_BUSY_MS  1400u   // 有 AP 客户端时大幅拉长探测间隔，优先保障热点不断流
+#define P4_UP_RELINK_DELAY_MS    15000u  // 已连上游掉线后先保热点稳定 15s 再温和探测
+#define P4_UP_RETRY_STEP1_MS     30000u
+#define P4_UP_RETRY_STEP2_MS     45000u
 #define P4_UP_RETRY_STEP3_MS     60000u
 
 static String p4UpSsid;
@@ -80,6 +80,7 @@ static void p4UpEnterPureAp() {
   WiFi.disconnect(false, false);
   if (WiFi.getMode() != WIFI_AP) {
     (void)WiFi.mode(WIFI_AP);
+    p4WifiApplyRadioSettings();
   }
   p4UpForceNoSleep();
 }
@@ -92,9 +93,16 @@ static bool p4UpEnterApStaForProbe() {
     }
     WiFi.persistent(false);
     WiFi.setAutoReconnect(false);
+    p4WifiApplyRadioSettings();
   }
   p4UpForceNoSleep();
   return true;
+}
+
+static void p4UpPauseStaQuietly() {
+  // 保持 WIFI_AP_STA 接口常驻，仅断开 STA 尝试，避免 C5 在 AP<->AP_STA 切换时重建 SoftAP 踢掉手机
+  WiFi.disconnect(false, false);
+  p4UpForceNoSleep();
 }
 
 static void p4UpLoad() {
@@ -264,13 +272,15 @@ static bool p4UpEnsureStaScanMode() {
   return true;
 }
 
-static void p4UpBuildProbeList() {
+static void p4UpBuildProbeList(bool limitForBusyAp = false) {
   static const uint8_t kProbeOrder[] = {
     1, 6, 11,
     149, 153, 157, 161, 165, 36, 40, 44, 48,
     2, 3, 4, 5, 7, 8, 9, 10, 12, 13
   };
   p4UpProbeCount = 0;
+  const int32_t apCh = WiFi.channel();
+  const bool apIs5g = (apCh > 14);
   auto addChan = [&](uint8_t ch) {
     if (ch == 0 || !p4WifiChannelValidForBand(ch, p4WifiBandCfg)) return;
     for (uint8_t i = 0; i < p4UpProbeCount; ++i) {
@@ -281,8 +291,20 @@ static void p4UpBuildProbeList() {
     }
   };
   if (p4UpLastChan > 0) addChan(p4UpLastChan);
-  for (size_t i = 0; i < sizeof(kProbeOrder); ++i) {
-    addChan(kProbeOrder[i]);
+  if (limitForBusyAp) {
+    // SoftAP 有客户端连接且非首轮探测时，仅同频段少数主信道轻量扫描，避免跨频扫网拖垮 C5 AP
+    static const uint8_t kFast2g[] = {1, 6, 11};
+    static const uint8_t kFast5g[] = {36, 149, 44, 157};
+    if (apIs5g) {
+      for (size_t i = 0; i < sizeof(kFast5g); ++i) addChan(kFast5g[i]);
+    } else {
+      for (size_t i = 0; i < sizeof(kFast2g); ++i) addChan(kFast2g[i]);
+    }
+    if (p4UpProbeCount > 4) p4UpProbeCount = 4;
+  } else {
+    for (size_t i = 0; i < sizeof(kProbeOrder); ++i) {
+      addChan(kProbeOrder[i]);
+    }
   }
   if (p4UpProbeCount == 0) {
     addChan(1);
@@ -469,13 +491,13 @@ static uint32_t p4UpLoop() {
   }
 
   if (p4UpConnected || p4UpNapt) {
-    // 热点离线后立即关闭 AP 转发与 DNS 代理，同时退回纯 WIFI_AP 保住 SoftAP 稳定性。
+    // 热点离线后关闭 AP 转发与 DNS 代理，同时维持 WIFI_AP_STA 不折腾 SoftAP 状态机，稳定保活热点。
     WiFi.AP.enableNAPT(false);
     p4UpConnected = false;
     p4UpNapt = false;
     p4UpDnsOk = false;
     p4DnsProxyUpdateRuntime(false, 0u);
-    p4UpEnterPureAp();
+    p4UpPauseStaQuietly();
     p4UpLastTryMs = now;
     p4UpMissStreak = 0;
     snprintf(p4UpLastErr, sizeof(p4UpLastErr), "ap-disconnected");
@@ -503,12 +525,12 @@ static uint32_t p4UpLoop() {
     p4UpManualTrigger = false;
     p4UpMissStreak++;
     p4UpLastTryMs = now;
-    p4UpEnterPureAp();
+    p4UpPauseStaQuietly();
     snprintf(p4UpLastErr, sizeof(p4UpLastErr), "%s", hardFail ? "auth-or-ap-fail" : "connect-timeout");
     return 1000u;
   }
 
-  // 正在执行单信道定向微扫描（40ms 主动探测）：读取结果后马上释放。
+  // 正在执行单信道定向微扫描（30ms 主动探测）：读取结果后马上释放。
   if (p4UpBgScanning) {
     const int n = WiFi.scanComplete();
     if (n == WIFI_SCAN_RUNNING) {
@@ -552,12 +574,12 @@ static uint32_t p4UpLoop() {
       p4UpNextProbeMs = now + gap;
       return gap;
     }
-    // 整轮单信道均未扫到热点：立即撤回 STA 退回纯 WIFI_AP 并进入长退避
+    // 整轮未扫到热点：仅断开 STA 进入长退避，不再反复折腾 WiFi.mode(WIFI_AP) 保持热点零抖动
     p4UpProbeActive = false;
     p4UpManualTrigger = false;
     p4UpMissStreak++;
     p4UpLastTryMs = now;
-    p4UpEnterPureAp();
+    p4UpPauseStaQuietly();
     if (!p4UpLastErr[0] || strcmp(p4UpLastErr, "ap-not-found-backoff") != 0) {
       snprintf(p4UpLastErr, sizeof(p4UpLastErr), "ap-not-found-backoff");
     }
@@ -573,19 +595,19 @@ static uint32_t p4UpLoop() {
     p4UpPending = false;
     p4UpAttempts++;
     p4UpLastTryMs = now;
-    p4UpBuildProbeList();
+    p4UpBuildProbeList(false);
     p4UpProbeActive = (p4UpProbeCount > 0);
     p4UpProbeIdx = 0;
     p4UpNextProbeMs = now;
   } else if (!p4UpProbeActive) {
     const uint32_t retryDelay = (p4UpMissStreak == 0) ? P4_UP_RELINK_DELAY_MS : p4UpBackoffDelayMs(p4UpMissStreak);
     if ((uint32_t)(now - p4UpLastTryMs) < retryDelay) {
-      if (WiFi.getMode() != WIFI_AP) p4UpEnterPureAp();
       return 1000u;
     }
     p4UpAttempts++;
     p4UpLastTryMs = now;
-    p4UpBuildProbeList();
+    const bool busyAp = (WiFi.softAPgetStationNum() > 0) && !p4UpManualTrigger && p4UpMissStreak >= 1u;
+    p4UpBuildProbeList(busyAp);
     p4UpProbeActive = (p4UpProbeCount > 0);
     p4UpProbeIdx = 0;
     p4UpNextProbeMs = now;
@@ -615,7 +637,7 @@ static uint32_t p4UpLoop() {
         p4UpManualTrigger = false;
         p4UpMissStreak++;
         p4UpLastTryMs = now;
-        p4UpEnterPureAp();
+        p4UpPauseStaQuietly();
         return 1000u;
       }
       p4UpNextProbeMs = now + 50u;

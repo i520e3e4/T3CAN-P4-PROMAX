@@ -1,6 +1,6 @@
 # T3CAN-P4-PROMAX 专用固件
 
-本仓库是 `P4can-universal-noreboot-plus 3.35.3.8` 针对 T3CAN-P4-PROMAX 定制 PCB 的专项适配版本。
+本仓库是 `P4can-universal-noreboot-plus 3.35.3.10` 针对 T3CAN-P4-PROMAX 定制 PCB 的专项适配版本。
 
 ## 目标硬件
 

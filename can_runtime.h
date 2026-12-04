@@ -381,6 +381,7 @@ static void p4CanDrainExtra() {
     preheatRuntimeIngestPhysical(frame.bus, frame.can_id, frame.can_dlc, frame.data);
     const uint32_t fsdEpoch=canTxEpochSnapshot(), fsdMs=(uint32_t)millis();
     lightingObserve(frame.bus,frame.can_id,frame.can_dlc,frame.data,fsdEpoch,fsdMs);
+    if (activeProfileIsYl()) seatMemoryObserve(frame.bus, frame.can_id, frame.can_dlc, frame.data, fsdMs);
     fsdSettingsObserve(frame.bus,frame.can_id,frame.can_dlc,frame.data,fsdEpoch,fsdMs);
     fsdSettingsExtra(frame,fsdEpoch,fsdMs);
     chinaRestoreEcho(frame.bus,frame.can_id,frame.can_dlc,frame.data,fsdEpoch,fsdMs);
@@ -571,6 +572,7 @@ static void canTaskNativeA(void* arg) {
         }
         if (partyId == DOOR_SWITCH_ID && rxf.can_dlc >= 4)
           handle102LaneChangeCancel(rxf.data, rxf.can_dlc);
+        seatMemoryObserve(P4_BODY, partyId, rxf.can_dlc, rxf.data, prefetchedRxMs[bi]);
       }
       }
       canTaskDiagnosticsEnterStagePure(canTaskNativeADiagnostics,

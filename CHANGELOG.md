@@ -1,3 +1,21 @@
+# P4-CAN Universal 3.35.3.10 — 2026-12-03
+
+Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) (`3.35.3.10` + Android App `v1.3.1-zh-CN`):
+
+### English
+- Polished the dashboard UI (English & zh-CN).
+- Fixed intermittent Wi-Fi connection failures on C6 boards (`p4_network.h`): 802.11ax now defaults off with a high-compatibility 11b/g/n HT20 AP and modem sleep disabled; C6 settings use a dedicated NVS key so previously saved `wifi6=true` values no longer force 11ax — avoiding the 4-way handshake timeouts that misreported "wrong password".
+- Fixed Wi-Fi not reconnecting after relay (repeater) uplink disconnection (`p4_uplink.h`): the module keeps the AP+STA interface and quietly drops the STA link instead of rebuilding the SoftAP (which kicked connected clients off); probe gaps and retry timings were relaxed, and a lightweight same-band scan is used while hotspot clients are connected.
+- Added experimental passenger seat adjustment / seat memory (`seat_memory.h`, `seat_memory_pure.h`): real-time position feedback (`0x4E3`), seat control template (`0x4F3`), occupancy & seatbelt awareness, dedicated task, HTTP API (`/api/seat/stats|config|action`) and unit tests; observe-only on Model YL. Still being refined.
+- Android companion app updated to v1.3.1 (zh-CN): Android 13+ predictive back navigation, WebView history back, double-back-to-exit confirmation.
+
+### 中文
+- 优化了仪表盘 UI（中英文版）。
+- 修复 C6 概率性 Wi-Fi 连不上的问题（`p4_network.h`）：802.11ax 默认关闭，热点采用高兼容 11b/g/n HT20 并禁用调制解调器休眠；C6 设置改用独立 NVS 键，旧版保存的 `wifi6=true` 不再强制启用 11ax，避免四次握手超时被误报为「密码错误」。
+- 修复中继模式断开后 Wi-Fi 连不上的问题（`p4_uplink.h`）：上游掉线后不再重建 SoftAP（避免踢掉已连接的热点客户端），改为静默断开 STA 并保持 AP+STA 常驻；拉长探测间隔与重试节奏，热点有客户端时仅做同频段轻量扫描。
+- 新增副驾座椅调节 / 座椅记忆（调试中，待完善）：实时位置反馈（`0x4E3`）、座椅控制模板（`0x4F3`）、占位与安全带感知、独立任务、HTTP API（`/api/seat/stats|config|action`）与单元测试；Model YL 上仅观测不发送。
+- Android 客户端更新至 v1.3.1（中文版）：支持 Android 13+ 预测性返回手势、WebView 历史页返回、双击返回键退出确认。
+
 # P4-CAN Universal 3.35.3.8 — 2026-11-30
 
 Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) (`3.35.3.8`):

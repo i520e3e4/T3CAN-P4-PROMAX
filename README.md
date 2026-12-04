@@ -50,12 +50,15 @@ closed-bench experiment after checking the complete PCB protection path; leave
 J_CAN 7/8 disconnected by default. Read the X179 diagram from the vehicle-side
 orientation shown and disconnect vehicle and PCB power before changing the harness.
 
-The firmware is based on `P4can-universal-noreboot-plus` 3.35.3.8. See the acknowledgements below for upstream credits.
+The firmware is based on `P4can-universal-noreboot-plus` 3.35.3.10. See the acknowledgements below for upstream credits.
 
 While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). This repository builds the integrated ESP32-C6 target used by T3CAN-P4-PROMAX.
 
-> **v3.35.3.8 Updates**:
-> - Optimized auto-shift interaction logic.
+> **v3.35.3.10 Updates** (synced from upstream):
+> - Polished the dashboard UI (English & zh-CN).
+> - Fixed intermittent Wi-Fi connection failures on C6 boards: 802.11ax now defaults off, high-compatibility 11b/g/n HT20 AP, modem sleep disabled.
+> - Fixed Wi-Fi not reconnecting after the relay (repeater) uplink dropped, without kicking connected hotspot clients.
+> - Added experimental passenger seat adjustment / seat memory (still being refined; observe-only on Model YL).
 
 ## Dashboard preview
 

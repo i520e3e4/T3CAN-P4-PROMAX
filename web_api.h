@@ -7203,6 +7203,9 @@ static void webTask(void *arg) {
   if (!vehicleProfileSetupMode && !vehicleProfileNvsError) {
     server.on("/api/lighting/stats",HTTP_GET,httpLightingStats);
     server.on("/api/lighting/update",HTTP_POST,httpLightingUpdate);
+    server.on("/api/seat/stats", HTTP_GET, httpSeatMemoryStats);
+    server.on("/api/seat/config", HTTP_POST, httpSeatMemoryConfig);
+    server.on("/api/seat/action", HTTP_POST, httpSeatMemoryAction);
     server.on("/api/service-mode/stats",HTTP_GET,httpServiceSettingsStats);
     server.on("/api/service-mode/enter",HTTP_POST,httpServiceSettingsEnter);
     server.on("/api/service-mode/restore",HTTP_POST,httpServiceSettingsRestore);
