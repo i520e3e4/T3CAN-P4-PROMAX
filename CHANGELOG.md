@@ -1,3 +1,32 @@
+# T3CAN-P4-PROMAX 本地新增（基于 v3.35.3.10.2，2026-12-06）
+
+- **SRU 召唤距离（坐标式无限距离召唤）**：按 baicyber P4can-No-Reboot
+  公开固件（kl22/cap1）的逆向规格在本仓库自主实现，未搬运其源码
+  （逆向报告见本地 `albert-kl22-summon-re/REPORT-cap1.md`）。原理：Chassis
+  （CAN B）上的 0x309 是车自身位置、0x3DB 是手机位置、0x3DC 是召唤目标点，
+  三帧坐标均为微度整数（纬度 bits 0–27、经度 bits 28–56，小端位流）。
+  开启后，每收到一帧 0x3DB 即把车坐标整帧移植进手机帧补发回同一总线
+  （byte 7 只取车帧 bit 0 经度符号位，保住手机帧计数器/校验区），另有
+  99 ms 定时补发；DAS 由此一直测得手机就在车旁。0x3DC 仅观测用于显示
+  距目标距离 goalM，从不改写或发送。开关为持久设置（NVS 命名空间 `sru`、
+  键 `sruOn`、默认关），重启与 CAN 恢复后保持；仅支持 CAN B 为 Chassis
+  的拓扑（YL 的 Party+VH 布线不支持，与原实现一致）。App 的死人开关
+  不受影响，松手仍会停车。
+  - 新增 `sru_pure.h`（帧校验/坐标编解码/整帧移植/距离计算纯逻辑，
+    附主机测试 `tests/test_sru_pure.cpp`）、`vehicle_logic.h` 运行时
+    （三帧观测、反应式+定时补发、validated-TX 最终校验）、
+    `can_runtime.h` CAN B 分发与服务节拍接入。
+  - 新增接口 `GET /api/summon/sru/stats`、`POST /api/summon/sru/update`；
+    EN / zh-CN 看板在「功能 → 车辆功能」新增「Summon Distance / 召唤距离」
+    入口与面板（开关、运行状态、距目标距离、两路补发计数）。
+  - 与 LAB 的 Summon Heartbeat Override 是两个独立功能：心跳覆写管 UI
+    会话保活，SRU 管 DAS 侧的手机距离判据，互不影响。
+  - 借用值说明：车坐标新鲜度门限原实现的确切数值未从逆向中恢复，
+    本实现借用 LAB 0x3F8 的 3000 ms 窗口（`SRU_CAR_FRESH_MS_PURE`，
+    代码注释已标明）。
+
+版本号：FW_VERSION 3.35.3.10.3（本地版）。
+
 # T3CAN-P4-PROMAX 本地补齐（基于 v3.35.3.10.1，2026-12-06）
 
 - **Summon Heartbeat Override 看板面板补齐**：该功能的逻辑层（0x3F8

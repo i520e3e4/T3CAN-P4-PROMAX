@@ -63,6 +63,7 @@
 #include "mode_h_pure.h"
 #include "pedal_map_session_pure.h"
 #include "ulc_compositor_pure.h"
+#include "sru_pure.h"
 #include "feature_config_migration_pure.h"
 #include "can_busoff_persistence_pure.h"
 #include "auto_lane_change_enable_pure.h"
@@ -80,7 +81,7 @@
 #include "json_writer_arduino.h"
 
 // 上游 v3.35.3 基线 + P4can-No-Reboot 免重启 + 灯光/领航/副驾座椅记忆 + Wi-Fi 稳定性增强
-#define FW_VERSION "3.35.3.10.2"
+#define FW_VERSION "3.35.3.10.3"
 
 #include "continuous_ap_fsm_pure.h"
 #include "p4can_core_state.h"
@@ -242,6 +243,7 @@ void setup() {
   continuousApControlLoad();
   nagCfgLoad();
   summonCfgLoad();
+  sruLoadSettings();
   ulcCfgLoadAndMigrate();
   retiredLabSpeedSettingsCleanup();
   visionControlCfgLoad();

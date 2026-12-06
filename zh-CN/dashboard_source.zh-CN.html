@@ -794,6 +794,7 @@ body.p4-2027 #preheatRaw .listkey{overflow-wrap:anywhere}
 <div class="listrow clickable" data-panel="panelPedalMap" id="pedalMapSettingsRow"><div><div class="listkey">加速响应</div><div class="listdesc" id="pedalMapSettingsDesc">更改本次驾驶的加速响应。</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelApDriveProfile" id="apDriveProfileSettingsRow"><div><div class="listkey">AP 加速 / 能量回收</div><div class="listdesc" id="apDriveProfileDesc">AP 期间使用 Chill 加速和所选能量回收设置。</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelBatteryPreheat" id="batteryPreheatSettingsRow"><div><div class="listkey">电池预热</div><div class="listdesc">预热电池并查看热状态。</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelSummonSru" id="summonSruSettingsRow"><div><div class="listkey">召唤距离</div><div class="listdesc">无限距离召唤 · 把手机位置改写为车自身位置。</div></div><div class="rowRight"><span class="value" id="summonSruRowState">关</span><span class="chev">›</span></div></div>
 </section>
 <div class="sectionhead"><div class="sectiontitle">蓝牙功能</div><div class="sectionnote">外设按键</div></div>
 <section class="card" id="bluetoothFeatureCard">
@@ -1258,6 +1259,9 @@ body.p4-2027 #preheatRaw .listkey{overflow-wrap:anywhere}
 </div></section>
 <section class="panel" id="panelLabSummonHeartbeat"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">实验</div></div><div class="panelHero">Summon Heartbeat Override</div><div class="panelSub">0x3F8 UI_driverAssistControl · UI_summonHeartbeat 位 2–3 · 原始值 0–3。</div>
 <section class="card"><div class="labControlRow"><div><div class="labControlTitle">持续覆写</div><div class="labControlSub">将所选原始值应用到每一帧有效的原车帧</div></div><label class="toggle"><input aria-label="召唤心跳持续覆写" id="summonHeartbeatOverrideToggle" type="checkbox" disabled/><span class="track"></span></label></div><div class="labControlRow"><div><div class="labControlTitle">原始值</div><div class="labControlSub">两位字段 · 0、1、2 或 3</div></div><select aria-label="召唤心跳原始值" class="selectArrow labSelect" id="summonHeartbeatOverrideValue" disabled><option value="0">0</option><option value="1">1</option><option selected value="2">2</option><option value="3">3</option></select></div><div class="labValueGrid"><div class="labValue"><div class="labValueK">运行状态</div><div class="labValueV" id="summonHeartbeatRuntimeState">OFF</div></div><div class="labValue"><div class="labValueK">门控</div><div class="labValueV" id="summonHeartbeatGateState">—</div></div></div><div class="body"><div class="r"><span class="rk2">原车原始值 / 时效</span><span id="summonHeartbeatStock">—</span></div><div class="r"><span class="rk2">所选值 / 最近应用值</span><span id="summonHeartbeatApplied">2 / —</span></div><div class="r"><span class="rk2">已应用 / 发送失败 / 被阻止</span><span id="summonHeartbeatCounts">0 / 0 / 0</span></div></div><div class="softNote">仅本次会话有效的实验性覆写。每次重启以及 CAN 完全恢复后都会自动关闭。0x3F8 的其他字段保持原样，现有的传输安全检查仍然有效。</div><div class="softNote" id="summonHeartbeatSaveState" role="status">正在加载会话状态…</div></section>
+</div></section>
+<section class="panel" id="panelSummonSru"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">功能</div></div><div class="panelHero">召唤距离</div><div class="panelSub">0x309 车坐标 → 0x3DB 手机坐标改写 · 0x3DC 目标点仅观测、从不发送。</div>
+<section class="card"><div class="labControlRow"><div><div class="labControlTitle">召唤距离</div><div class="labControlSub">把每一帧原车手机位置改写为车自身坐标后补发</div></div><label class="toggle"><input aria-label="召唤距离" id="sruToggle" type="checkbox"/><span class="track"></span></label></div><div class="labValueGrid"><div class="labValue"><div class="labValueK">运行状态</div><div class="labValueV" id="sruRuntimeState">OFF</div></div><div class="labValue"><div class="labValueK">距目标点</div><div class="labValueV" id="sruGoalM">—</div></div></div><div class="body"><div class="r"><span class="rk2">车坐标帧龄 (0x309)</span><span id="sruCarState">—</span></div><div class="r"><span class="rk2">手机坐标帧龄 (0x3DB)</span><span id="sruStockState">—</span></div><div class="r"><span class="rk2">补发 · 反应式 / 心跳</span><span id="sruCounts">0 / 0</span></div><div class="r"><span class="rk2">发送失败 / 门控拦截</span><span id="sruTxCounts">0 / 0</span></div></div><div class="softNote">车会一直认为手机就在旁边，可能开出你的视线。死人开关不受影响：在 App 里松开按钮车仍会停。本设置会保存，重启后保持不变。</div><div class="softNote" id="sruSaveState" role="status">正在加载状态…</div></section>
 </div></section>
 <section class="panel" id="panelUlc"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">实验</div></div><div class="panelHero">变道</div><div class="panelSub">配置确认方式、非高速标志和盲点设置。各项控制共用一个 CAN B 输出。</div><div class="settingsSaveState" role="status" aria-live="polite"></div>
 <section class="card" id="labUlcNoConfirmRow">
@@ -2054,6 +2058,30 @@ async function updateSummonHeartbeatOverride(){
   finally{summonHeartbeatSaving=false;summonHeartbeatEpoch++;renderSummonHeartbeatOverride(summonHeartbeatSaved)}
 }
 $('summonHeartbeatOverrideToggle').onchange=updateSummonHeartbeatOverride;$('summonHeartbeatOverrideValue').onchange=updateSummonHeartbeatOverride;
+let sruSaved=null,sruSaving=false,sruEpoch=0;
+function renderSru(s){
+  s=s||{};const supported=s.supported===true,enabled=s.enabled===true,state=s.state||'—',carValid=s.carValid===true,stockValid=s.stockValid===true,goalValid=s.goalValid===true;
+  const toggle=$('sruToggle');toggle.disabled=sruSaving;
+  if(!sruSaving)toggle.checked=enabled;
+  $('sruRuntimeState').textContent=state.replace('_',' ');$('sruRuntimeState').className='labValueV '+(state==='ACTIVE'?'good':(state==='WAIT_CAR'||state==='WAIT_STOCK')?'warn':state==='OFF'?'':'bad');
+  $('sruGoalM').textContent=(carValid&&goalValid)?(String(s.goalM)+' m'):'—';
+  $('sruCarState').textContent=carValid?fmtMs(s.carAgeMs):'—';
+  $('sruStockState').textContent=stockValid?fmtMs(s.stockAgeMs):'—';
+  $('sruCounts').textContent=(s.appliedModified||0)+' / '+(s.appliedHb||0);
+  $('sruTxCounts').textContent=(s.txFail||0)+' / '+(s.blocked||0);
+  $('summonSruRowState').textContent=enabled?'ON':'关';
+  $('sruSaveState').textContent=!supported?'不支持 — 本车型 CAN B 不是 Chassis':enabled?'已保存 · 重启后保持不变':'已保存 · 关闭';
+}
+async function fetchSru(){const epoch=sruEpoch;try{const s=await jget('/api/summon/sru/stats');if(epoch!==sruEpoch||sruSaving)return;sruSaved=s;renderSru(s)}catch(e){if(!sruSaved)$('sruSaveState').textContent='状态不可用 · 正在重试'}}
+async function updateSru(){
+  if(sruSaving||!sruSaved)return;
+  const enabled=$('sruToggle').checked;
+  sruSaving=true;sruEpoch++;renderSru({...sruSaved,enabled});$('sruSaveState').textContent='正在保存…';
+  try{sruSaved=await featurePostJson('/api/summon/sru/update?enabled='+(enabled?1:0))}
+  catch(e){try{sruSaved=await jget('/api/summon/sru/stats')}catch(x){}$('sruSaveState').textContent='保存失败 · 已恢复控制器状态'}
+  finally{sruSaving=false;sruEpoch++;renderSru(sruSaved)}
+}
+$('sruToggle').onchange=updateSru;
 let r79ApSaved=null,r79ApSaving=false,r79ApEpoch=0;
 function renderR79ApControl(s,force=false){
   if(!s)return;
@@ -2758,7 +2786,7 @@ setInterval(()=>{
   if(preheatSaved&&preheatSaved.packSeen===true)renderPreheatBms(preheatSaved);
 },3000);
 if($('countryOverrideMode'))$('countryOverrideMode').onchange=()=>updateCountryOverrideMode('countryMode');if($('countryMapMode'))$('countryMapMode').onchange=()=>updateCountryOverrideMode('mapMode');
-const pollLast={driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,driverMon:0,summonHeartbeat:0,homeSnap:0,labSnap:0,settingsSnap:0,heartbeat:0};
+const pollLast={driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,driverMon:0,summonHeartbeat:0,summonSru:0,homeSnap:0,labSnap:0,settingsSnap:0,heartbeat:0};
 function activePanelId(){return document.querySelector('.panel.show')?.id||''}
 function pollDue(k,ms,fn,now,force=false){if(force||now-(pollLast[k]||0)>=ms){pollLast[k]=now;fn()}}
 function pollTick(force=false){
@@ -2785,6 +2813,7 @@ function pollTick(force=false){
   else if(p==='panelCountry')pollDue('country',800,fetchCountryOverrideLab,now,force);
   else if(p==='panelNagModeH')pollDue('humanLab',800,()=>fetchNagHumanLab(force),now,force);
   else if(p==='panelLabSummonHeartbeat')pollDue('summonHeartbeat',800,fetchSummonHeartbeatOverride,now,force);
+  else if(p==='panelSummonSru')pollDue('summonSru',800,fetchSru,now,force);
   else if(p==='panelPedalMap')pollDue('pedalMap',800,fetchPedalMap,now,force);
   else if(p==='panelAutoLaneChange')pollDue('autoLc293',800,fetchAutoLaneChangeLab,now,force);
   else if(p==='panelUlc')pollDue('ulc',800,fetchLab,now,force);

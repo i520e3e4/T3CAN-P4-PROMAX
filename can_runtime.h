@@ -817,6 +817,20 @@ static void canTaskTwai(void* arg) {
           tlsscNrObserve331(f);
           break;
 
+        // SRU position frames, Chassis only: 0x309 car position (source),
+        // 0x3DB phone position (rewrite target), 0x3DC goal (observe only,
+        // never rewritten or transmitted).
+        case SRU_CAR_POSITION_ID_PURE:
+          if (activeCanBIsChassis()) sruObserveCarFrame(f, stockRxMs);
+          break;
+        case SRU_PHONE_POSITION_ID_PURE:
+          if (activeCanBIsChassis())
+            sruHandlePhoneFrame(f, stockRxMs, countryRxEpoch);
+          break;
+        case SRU_GOAL_POSITION_ID_PURE:
+          if (activeCanBIsChassis()) sruObserveGoalFrame(f, stockRxMs);
+          break;
+
         // 1016 (SPR) is read on CAN B for both models.
         case DRIVER_ASSIST_ID:
           // Always retain stock telemetry before applying the production/research overlay.
@@ -878,6 +892,7 @@ static void canTaskTwai(void* arg) {
     p4PublishVehicleDiagnosticContext((uint32_t)millis());
     driverWindowLabServiceTick();
     preheatRuntimeTick();
+    sruServiceTick((uint32_t)millis());
     // R79 immediate/retry/periodic work always gets first access to the CAN-B
     // TX queue. TSL9 input assistance is intentionally lower priority.
     continuousApService(ContApRoute::ChassisB);

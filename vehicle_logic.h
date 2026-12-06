@@ -3848,6 +3848,202 @@ static void injectDriverAssistControl(const twai_message_t &src) {
     portEXIT_CRITICAL(&lab3f8Mux);
 }
 
+// SRU (Summon Range Unlimited): coordinate rewrite behind the Summon
+// distance gate. Implemented locally from the reverse-engineered
+// specification of the baicyber P4can-No-Reboot cap1 firmware (no source was
+// copied; see sru_pure.h for the frame format). The car broadcasts its own
+// position on 0x309, the phone position on 0x3DB and the Summon goal on
+// 0x3DC, all on Chassis / CAN B. While enabled, every stock 0x3DB is
+// mirrored back with the car's coordinates transplanted into it, so DAS
+// keeps measuring the phone as right next to the car. The 0x3DC goal is
+// observed for display only and is never rewritten or transmitted.
+// Unlike the LAB summon-heartbeat override, the switch is a persisted
+// feature setting (NVS namespace "sru", key "sruOn", default OFF): it
+// survives reboots and CAN recovery; only the frame templates expire by
+// age. The app's dead-man's switch is untouched - SRU rewrites position
+// only, releasing the button still stops the car.
+static portMUX_TYPE sruMux = portMUX_INITIALIZER_UNLOCKED;
+static volatile bool sruEnabled = false;
+static volatile bool sruCarValid = false;
+static volatile bool sruStockValid = false;
+static volatile bool sruGoalValid = false;
+static volatile uint32_t sruCarMs = 0u;
+static volatile uint32_t sruStockMs = 0u;
+static volatile uint32_t sruGoalMs = 0u;
+static volatile uint32_t sruLastHbMs = 0u;
+static volatile uint32_t sruRx309 = 0u;
+static volatile uint32_t sruRx3db = 0u;
+static volatile uint32_t sruRx3dc = 0u;
+static volatile uint32_t sruModifiedCount = 0u;
+static volatile uint32_t sruHbCount = 0u;
+static volatile uint32_t sruTxFail = 0u;
+static volatile uint32_t sruBlocked = 0u;
+static uint8_t sruCarData[8] = {};
+static uint8_t sruStockData[8] = {};
+static uint8_t sruGoalData[8] = {};
+
+static bool sruSupported() { return activeCanBIsChassis(); }
+
+static void sruLoadSettings() {
+  Preferences p;
+  bool enabled = false;
+  if (p.begin("sru", true)) {
+    enabled = p.getBool("sruOn", false);
+    p.end();
+  }
+  portENTER_CRITICAL(&sruMux);
+  sruEnabled = enabled;
+  portEXIT_CRITICAL(&sruMux);
+}
+
+// Persist first, publish second (the preheatSetEnabled order): a failed NVS
+// write never changes the live switch.
+static bool sruApplyEnabled(bool enabled) {
+  Preferences p;
+  if (!p.begin("sru", false)) return false;
+  const bool saved = P4_CAN_DIAG_NVS_WRITE(1, p.putBool("sruOn", enabled)) == 1;
+  p.end();
+  if (!saved) return false;
+  portENTER_CRITICAL(&sruMux);
+  sruEnabled = enabled;
+  portEXIT_CRITICAL(&sruMux);
+  return true;
+}
+
+struct SruFinalContext {
+  bool timerPath;
+  bool composed = false;
+};
+
+// Called with canTxBarrierMutex held. Rebuild from the freshest snapshots
+// so a queued resend never carries a stale car position.
+static bool sruFinalValidate(twai_message_t *out, void *opaque) {
+  SruFinalContext &context = *static_cast<SruFinalContext *>(opaque);
+  if (!twaiNonSummonAdmissionOpen()) return false;
+  const uint32_t now = (uint32_t)millis();
+  bool enabled, carValid;
+  uint32_t carMs;
+  uint8_t car[8], stock[8];
+  portENTER_CRITICAL(&sruMux);
+  enabled = sruEnabled;
+  carValid = sruCarValid;
+  carMs = sruCarMs;
+  memcpy(car, sruCarData, 8);
+  memcpy(stock, sruStockData, 8);
+  portEXIT_CRITICAL(&sruMux);
+  if (!sruRewriteGateOpenPure(enabled, sruSupported(), carValid,
+                              (uint32_t)(now - carMs)))
+    return false;
+  out->identifier = SRU_PHONE_POSITION_ID_PURE;
+  out->data_length_code = 8;
+  out->flags = 0;
+  out->extd = 0;
+  out->rtr = 0;
+  context.composed = sruComposeTransplantPure(car, stock, out->data);
+  return context.composed;
+}
+
+static void sruTransmitRewrite(uint32_t txEpoch, bool timerPath,
+                               uint32_t now) {
+  bool enabled, carValid, stockValid;
+  uint32_t carMs;
+  uint8_t car[8], stock[8];
+  portENTER_CRITICAL(&sruMux);
+  enabled = sruEnabled;
+  carValid = sruCarValid;
+  stockValid = sruStockValid;
+  carMs = sruCarMs;
+  memcpy(car, sruCarData, 8);
+  memcpy(stock, sruStockData, 8);
+  portEXIT_CRITICAL(&sruMux);
+  if (!enabled) return;
+  if (!stockValid ||
+      !sruRewriteGateOpenPure(true, sruSupported(), carValid,
+                              (uint32_t)(now - carMs))) {
+    portENTER_CRITICAL(&sruMux);
+    sruBlocked++;
+    portEXIT_CRITICAL(&sruMux);
+    return;
+  }
+  twai_message_t out = {};
+  out.identifier = SRU_PHONE_POSITION_ID_PURE;
+  out.data_length_code = 8;
+  if (!sruComposeTransplantPure(car, stock, out.data)) return;
+  SruFinalContext context = {timerPath, false};
+  const esp_err_t err = canTxTwaiTransmitValidated(
+      &out, txEpoch, CAN_TX_FRESH_BOTH, sruFinalValidate, &context);
+  researchCaptureObserveTxVh((uint16_t)out.identifier, out.data_length_code,
+                             out.data, err == ESP_OK);
+  portENTER_CRITICAL(&sruMux);
+  if (err == ESP_OK) {
+    if (timerPath) sruHbCount++;
+    else sruModifiedCount++;
+  } else {
+    sruTxFail++;
+  }
+  portEXIT_CRITICAL(&sruMux);
+}
+
+static void sruObserveCarFrame(const twai_message_t &src, uint32_t rxMs) {
+  if (!sruPositionFrameValidPure(src.identifier, src.data_length_code,
+                                 src.extd, src.rtr))
+    return;
+  portENTER_CRITICAL(&sruMux);
+  memcpy(sruCarData, src.data, 8);
+  sruCarValid = true;
+  sruCarMs = rxMs;
+  sruRx309++;
+  portEXIT_CRITICAL(&sruMux);
+}
+
+static void sruObserveGoalFrame(const twai_message_t &src, uint32_t rxMs) {
+  if (!sruPositionFrameValidPure(src.identifier, src.data_length_code,
+                                 src.extd, src.rtr))
+    return;
+  portENTER_CRITICAL(&sruMux);
+  memcpy(sruGoalData, src.data, 8);
+  sruGoalValid = true;
+  sruGoalMs = rxMs;
+  sruRx3dc++;
+  portEXIT_CRITICAL(&sruMux);
+}
+
+// Record the stock phone position first; the reactive resend follows the
+// same frame so DAS sees the rewritten position with minimal delay.
+static void sruHandlePhoneFrame(const twai_message_t &src, uint32_t rxMs,
+                                uint32_t rxEpoch) {
+  if (!sruPositionFrameValidPure(src.identifier, src.data_length_code,
+                                 src.extd, src.rtr))
+    return;
+  portENTER_CRITICAL(&sruMux);
+  memcpy(sruStockData, src.data, 8);
+  sruStockValid = true;
+  sruStockMs = rxMs;
+  sruRx3db++;
+  const bool enabled = sruEnabled;
+  portEXIT_CRITICAL(&sruMux);
+  if (enabled) sruTransmitRewrite(rxEpoch, false, rxMs);
+}
+
+// Heartbeat resend on the CAN B service beat: re-sends the last rewritten
+// phone position every SRU_HB_PERIOD_MS_PURE while the feature is on and a
+// stock phone frame has been seen.
+static void sruServiceTick(uint32_t now) {
+  bool enabled, stockValid;
+  uint32_t lastHb;
+  portENTER_CRITICAL(&sruMux);
+  enabled = sruEnabled;
+  stockValid = sruStockValid;
+  lastHb = sruLastHbMs;
+  portEXIT_CRITICAL(&sruMux);
+  if (!enabled || !stockValid) return;
+  if ((uint32_t)(now - lastHb) < SRU_HB_PERIOD_MS_PURE) return;
+  portENTER_CRITICAL(&sruMux);
+  sruLastHbMs = now;
+  portEXIT_CRITICAL(&sruMux);
+  sruTransmitRewrite(canTxEpochSnapshot(), true, now);
+}
+
 // Called only after the owner's final authorization, under canTxBarrierMutex.
 // ULC keeps its own stricter freshness/non-Summon gates even on R79 transport.
 static bool ulcSnoozeApplyFinal(uint8_t *data, uint32_t &requestExpire) {

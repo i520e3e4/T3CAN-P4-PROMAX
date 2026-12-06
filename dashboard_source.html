@@ -795,6 +795,7 @@ body.p4-2027 .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px
 <div class="listrow clickable" data-panel="panelPedalMap" id="pedalMapSettingsRow"><div><div class="listkey">Pedal Response</div><div class="listdesc" id="pedalMapSettingsDesc">Change acceleration response for this drive.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelApDriveProfile" id="apDriveProfileSettingsRow"><div><div class="listkey">AP Accel / Regen</div><div class="listdesc" id="apDriveProfileDesc">Use Chill acceleration and chosen regen during AP.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelBatteryPreheat" id="batteryPreheatSettingsRow"><div><div class="listkey">Battery Preheating</div><div class="listdesc">Preheat the battery and view thermal status.</div></div><span class="chev">›</span></div>
+<div class="listrow clickable" data-panel="panelSummonSru" id="summonSruSettingsRow"><div><div class="listkey">Summon Distance</div><div class="listdesc">Unlimited-distance Summon · rewrites the phone position with the car's own.</div></div><div class="rowRight"><span class="value" id="summonSruRowState">OFF</span><span class="chev">›</span></div></div>
 </section>
 <div class="sectionhead"><div class="sectiontitle">Bluetooth</div><div class="sectionnote">External buttons</div></div>
 <section class="card" id="bluetoothFeatureCard">
@@ -1259,6 +1260,9 @@ body.p4-2027 .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px
 </div></section>
 <section class="panel" id="panelLabSummonHeartbeat"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Lab</div></div><div class="panelHero">Summon Heartbeat Override</div><div class="panelSub">0x3F8 UI_driverAssistControl · UI_summonHeartbeat bits 2–3 · raw values 0–3.</div>
 <section class="card"><div class="labControlRow"><div><div class="labControlTitle">Continuous Override</div><div class="labControlSub">Applies the selected raw value to every valid stock frame</div></div><label class="toggle"><input aria-label="Summon Heartbeat continuous override" id="summonHeartbeatOverrideToggle" type="checkbox" disabled/><span class="track"></span></label></div><div class="labControlRow"><div><div class="labControlTitle">Raw Value</div><div class="labControlSub">Two-bit field · 0, 1, 2 or 3</div></div><select aria-label="Summon Heartbeat raw value" class="selectArrow labSelect" id="summonHeartbeatOverrideValue" disabled><option value="0">0</option><option value="1">1</option><option selected value="2">2</option><option value="3">3</option></select></div><div class="labValueGrid"><div class="labValue"><div class="labValueK">RUNTIME STATE</div><div class="labValueV" id="summonHeartbeatRuntimeState">OFF</div></div><div class="labValue"><div class="labValueK">GATE</div><div class="labValueV" id="summonHeartbeatGateState">—</div></div></div><div class="body"><div class="r"><span class="rk2">Stock raw / age</span><span id="summonHeartbeatStock">—</span></div><div class="r"><span class="rk2">Selected / last applied</span><span id="summonHeartbeatApplied">2 / —</span></div><div class="r"><span class="rk2">Applied / TX fail / blocked</span><span id="summonHeartbeatCounts">0 / 0 / 0</span></div></div><div class="softNote">Session-only experimental override. It is OFF after every reboot and CAN full-recovery. Other 0x3F8 fields are preserved and existing transport safety checks remain active.</div><div class="softNote" id="summonHeartbeatSaveState" role="status">Loading session state…</div></section>
+</div></section>
+<section class="panel" id="panelSummonSru"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Features</div></div><div class="panelHero">Summon Distance</div><div class="panelSub">0x309 car position → 0x3DB phone position rewrite · the 0x3DC goal is observed only, never sent.</div>
+<section class="card"><div class="labControlRow"><div><div class="labControlTitle">Summon Distance</div><div class="labControlSub">Mirror every stock phone-position frame with the car's own coordinates</div></div><label class="toggle"><input aria-label="Summon Distance" id="sruToggle" type="checkbox"/><span class="track"></span></label></div><div class="labValueGrid"><div class="labValue"><div class="labValueK">RUNTIME STATE</div><div class="labValueV" id="sruRuntimeState">OFF</div></div><div class="labValue"><div class="labValueK">GOAL DISTANCE</div><div class="labValueV" id="sruGoalM">—</div></div></div><div class="body"><div class="r"><span class="rk2">Car position age (0x309)</span><span id="sruCarState">—</span></div><div class="r"><span class="rk2">Phone position age (0x3DB)</span><span id="sruStockState">—</span></div><div class="r"><span class="rk2">Resends · reactive / heartbeat</span><span id="sruCounts">0 / 0</span></div><div class="r"><span class="rk2">TX fail / blocked</span><span id="sruTxCounts">0 / 0</span></div></div><div class="softNote">The car keeps believing the phone is right next to it and can drive out of your sight. The dead-man's switch is untouched: releasing the button in the app still stops the car. The setting is saved and stays as set after a reboot.</div><div class="softNote" id="sruSaveState" role="status">Loading state…</div></section>
 </div></section>
 <section class="panel" id="panelUlc"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Lab</div></div><div class="panelHero">Lane Change</div><div class="panelSub">Configure confirmation, off-highway flags and the blind-spot setting. Controls share one CAN B output.</div><div class="settingsSaveState" role="status" aria-live="polite"></div>
 <section class="card" id="labUlcNoConfirmRow">
@@ -2046,6 +2050,30 @@ async function updateSummonHeartbeatOverride(){
   finally{summonHeartbeatSaving=false;summonHeartbeatEpoch++;renderSummonHeartbeatOverride(summonHeartbeatSaved)}
 }
 $('summonHeartbeatOverrideToggle').onchange=updateSummonHeartbeatOverride;$('summonHeartbeatOverrideValue').onchange=updateSummonHeartbeatOverride;
+let sruSaved=null,sruSaving=false,sruEpoch=0;
+function renderSru(s){
+  s=s||{};const supported=s.supported===true,enabled=s.enabled===true,state=s.state||'—',carValid=s.carValid===true,stockValid=s.stockValid===true,goalValid=s.goalValid===true;
+  const toggle=$('sruToggle');toggle.disabled=sruSaving;
+  if(!sruSaving)toggle.checked=enabled;
+  $('sruRuntimeState').textContent=state.replace('_',' ');$('sruRuntimeState').className='labValueV '+(state==='ACTIVE'?'good':(state==='WAIT_CAR'||state==='WAIT_STOCK')?'warn':state==='OFF'?'':'bad');
+  $('sruGoalM').textContent=(carValid&&goalValid)?(String(s.goalM)+' m'):'—';
+  $('sruCarState').textContent=carValid?fmtMs(s.carAgeMs):'—';
+  $('sruStockState').textContent=stockValid?fmtMs(s.stockAgeMs):'—';
+  $('sruCounts').textContent=(s.appliedModified||0)+' / '+(s.appliedHb||0);
+  $('sruTxCounts').textContent=(s.txFail||0)+' / '+(s.blocked||0);
+  $('summonSruRowState').textContent=enabled?'ON':'OFF';
+  $('sruSaveState').textContent=!supported?'Unsupported — CAN B is not Chassis on this profile':enabled?'Saved · stays as set after reboot':'Saved · OFF';
+}
+async function fetchSru(){const epoch=sruEpoch;try{const s=await jget('/api/summon/sru/stats');if(epoch!==sruEpoch||sruSaving)return;sruSaved=s;renderSru(s)}catch(e){if(!sruSaved)$('sruSaveState').textContent='State unavailable · retrying'}}
+async function updateSru(){
+  if(sruSaving||!sruSaved)return;
+  const enabled=$('sruToggle').checked;
+  sruSaving=true;sruEpoch++;renderSru({...sruSaved,enabled});$('sruSaveState').textContent='Saving…';
+  try{sruSaved=await featurePostJson('/api/summon/sru/update?enabled='+(enabled?1:0))}
+  catch(e){try{sruSaved=await jget('/api/summon/sru/stats')}catch(x){}$('sruSaveState').textContent='Save failed · restored controller state'}
+  finally{sruSaving=false;sruEpoch++;renderSru(sruSaved)}
+}
+$('sruToggle').onchange=updateSru;
 let r79ApSaved=null,r79ApSaving=false,r79ApEpoch=0;
 function renderR79ApControl(s,force=false){
   if(!s)return;
@@ -2750,7 +2778,7 @@ setInterval(()=>{
   if(preheatSaved&&preheatSaved.packSeen===true)renderPreheatBms(preheatSaved);
 },3000);
 if($('countryOverrideMode'))$('countryOverrideMode').onchange=()=>updateCountryOverrideMode('countryMode');if($('countryMapMode'))$('countryMapMode').onchange=()=>updateCountryOverrideMode('mapMode');
-const pollLast={driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,driverMon:0,summonHeartbeat:0,homeSnap:0,labSnap:0,settingsSnap:0,heartbeat:0};
+const pollLast={driverMonitoringRecovery:0,isaSuppressionRecovery:0,nag:0,blink:0,sum:0,sys:0,s3:0,ulc:0,autoLc:0,country:0,r79:0,humanLab:0,pedalMap:0,driverMon:0,summonHeartbeat:0,summonSru:0,homeSnap:0,labSnap:0,settingsSnap:0,heartbeat:0};
 function activePanelId(){return document.querySelector('.panel.show')?.id||''}
 function pollDue(k,ms,fn,now,force=false){if(force||now-(pollLast[k]||0)>=ms){pollLast[k]=now;fn()}}
 function pollTick(force=false){
@@ -2777,6 +2805,7 @@ function pollTick(force=false){
   else if(p==='panelCountry')pollDue('country',800,fetchCountryOverrideLab,now,force);
   else if(p==='panelNagModeH')pollDue('humanLab',800,()=>fetchNagHumanLab(force),now,force);
   else if(p==='panelLabSummonHeartbeat')pollDue('summonHeartbeat',800,fetchSummonHeartbeatOverride,now,force);
+  else if(p==='panelSummonSru')pollDue('summonSru',800,fetchSru,now,force);
   else if(p==='panelPedalMap')pollDue('pedalMap',800,fetchPedalMap,now,force);
   else if(p==='panelAutoLaneChange')pollDue('autoLc293',800,fetchAutoLaneChangeLab,now,force);
   else if(p==='panelUlc')pollDue('ulc',800,fetchLab,now,force);

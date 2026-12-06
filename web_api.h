@@ -5629,6 +5629,84 @@ static void httpSummonHeartbeatOverrideUpdate() {
   server.send(200, "application/json", summonHeartbeatOverrideStatsToJson());
 }
 
+static String sruStatsToJson() {
+  const uint32_t now = (uint32_t)millis();
+  bool enabled, carValid, stockValid, goalValid;
+  uint32_t carMs, stockMs, modified, hb, txFail, blocked;
+  int32_t goalM = -1;
+  portENTER_CRITICAL(&sruMux);
+  enabled = sruEnabled;
+  carValid = sruCarValid;
+  stockValid = sruStockValid;
+  goalValid = sruGoalValid;
+  carMs = sruCarMs;
+  stockMs = sruStockMs;
+  modified = sruModifiedCount;
+  hb = sruHbCount;
+  txFail = sruTxFail;
+  blocked = sruBlocked;
+  if (carValid && goalValid) {
+    int32_t carLat, carLon, goalLat, goalLon;
+    sruDecodePositionPure(sruCarData, carLat, carLon);
+    sruDecodePositionPure(sruGoalData, goalLat, goalLon);
+    goalM = sruDistanceMetersPure(carLat, carLon, goalLat, goalLon);
+  }
+  portEXIT_CRITICAL(&sruMux);
+
+  const bool supported = sruSupported();
+  const uint32_t carAge = carValid ? (uint32_t)(now - carMs) : 999999u;
+  const uint32_t stockAge = stockValid ? (uint32_t)(now - stockMs) : 999999u;
+  const bool carFresh = carValid && carAge <= SRU_CAR_FRESH_MS_PURE;
+  // Distinguish "on but not working" causes: wrong bus role, no fresh car
+  // position yet, or no phone position seen yet.
+  const char *state = !enabled ? "OFF" : !supported ? "UNSUPPORTED" :
+      !carFresh ? "WAIT_CAR" : !stockValid ? "WAIT_STOCK" : "ACTIVE";
+  String json;
+  JsonWriterArduino jw(json);
+  jw.boolean("ok", true);
+  jw.boolean("supported", supported);
+  jw.boolean("enabled", enabled);
+  jw.boolean("carValid", carValid);
+  jw.u32("carAgeMs", carAge);
+  jw.boolean("stockValid", stockValid);
+  jw.u32("stockAgeMs", stockAge);
+  jw.boolean("goalValid", goalValid);
+  jw.i32("goalM", (carValid && goalValid) ? goalM : -1);
+  jw.u32("appliedModified", modified);
+  jw.u32("appliedHb", hb);
+  jw.u32("txFail", txFail);
+  jw.u32("blocked", blocked);
+  jw.string("state", state);
+  jw.finish();
+  return json;
+}
+
+static void httpSruStats() {
+  server.send(200, "application/json", sruStatsToJson());
+}
+
+static void httpSruUpdate() {
+  if (!server.hasArg("enabled")) {
+    server.send(400, "application/json",
+        "{\"ok\":false,\"error\":\"enabled required\"}");
+    return;
+  }
+  bool enabled;
+  if (!httpBoolArg("enabled", enabled)) {
+    server.send(400, "application/json",
+        "{\"ok\":false,\"error\":\"invalid enabled\"}");
+    return;
+  }
+  // The setting persists regardless of the current bus role; the stats
+  // state reports UNSUPPORTED while CAN B is not Chassis.
+  if (!sruApplyEnabled(enabled)) {
+    server.send(500, "application/json",
+        "{\"ok\":false,\"error\":\"Settings could not be saved\"}");
+    return;
+  }
+  server.send(200, "application/json", sruStatsToJson());
+}
+
 static void writeNagHumanV1ConfigJson(JsonWriterArduino &jw,
                                       const ModeHBaseConfigPure &config) {
   jw.raw("tuningEditable", "true");
@@ -7249,6 +7327,8 @@ static void webTask(void *arg) {
               httpSummonHeartbeatOverrideStats);
     server.on("/api/lab/summon-heartbeat/update", HTTP_POST,
               httpSummonHeartbeatOverrideUpdate);
+    server.on("/api/summon/sru/stats", HTTP_GET, httpSruStats);
+    server.on("/api/summon/sru/update", HTTP_POST, httpSruUpdate);
     server.on("/api/features/status", HTTP_GET, httpFeatureStatus);
     server.on("/api/features/lab", HTTP_POST, httpFeatureLab);
     server.on("/api/features/preheat", HTTP_POST, httpFeaturePreheat);
