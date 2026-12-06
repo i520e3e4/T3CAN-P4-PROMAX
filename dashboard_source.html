@@ -817,6 +817,7 @@ body.p4-2027 .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px
 <div class="listrow clickable" data-panel="panelContinuousAp" id="continuousApSettingsRow"><div><div class="listkey">Continuous AP</div><div class="listdesc" id="continuousApDesc">Re-engage AP after a signaled lane change.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelFsd"><div><div class="listkey">FSD Visualisation</div><div class="listdesc">Configure FSD signals on CHASSIS.</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelCountry" id="countryOverrideSettingsRow"><div><div class="listkey">Country / Map</div><div class="listdesc">Change country and map signals.</div></div><div class="rowRight"><span class="value" id="countryOverrideRowState">STOCK / STOCK</span><span class="chev">›</span></div></div>
+<div class="listrow clickable" data-panel="panelLabSummonHeartbeat" id="summonHeartbeatLabRow"><div><div class="listkey">Summon Heartbeat Override</div><div class="listdesc">Test Summon heartbeat signals.</div></div><div class="rowRight"><span class="value" id="summonHeartbeatRowState">EXP</span><span class="chev">›</span></div></div>
 <div class="listrow clickable" data-panel="panelSummon" hidden style="display:none"><div><div class="listkey">Summon Status</div><div class="listdesc" id="setSumDesc">View the current Summon session and status.</div></div><span class="chev">›</span></div>
 </section>
 </main>
@@ -1255,6 +1256,9 @@ body.p4-2027 .bottomnav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px
 <div class="r"><span class="rk2">Highway transitions</span><span id="tlHighwayTransitions">—</span></div><div class="r"><span class="rk2">TLSSC ownership / clear</span><span id="tlsscOwnership">—</span></div><div class="r"><span class="rk2">Clear TX OK / FAIL</span><span id="tlsscClearTx">0 / 0</span></div>
 </div>
 </section>
+</div></section>
+<section class="panel" id="panelLabSummonHeartbeat"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Lab</div></div><div class="panelHero">Summon Heartbeat Override</div><div class="panelSub">0x3F8 UI_driverAssistControl · UI_summonHeartbeat bits 2–3 · raw values 0–3.</div>
+<section class="card"><div class="labControlRow"><div><div class="labControlTitle">Continuous Override</div><div class="labControlSub">Applies the selected raw value to every valid stock frame</div></div><label class="toggle"><input aria-label="Summon Heartbeat continuous override" id="summonHeartbeatOverrideToggle" type="checkbox" disabled/><span class="track"></span></label></div><div class="labControlRow"><div><div class="labControlTitle">Raw Value</div><div class="labControlSub">Two-bit field · 0, 1, 2 or 3</div></div><select aria-label="Summon Heartbeat raw value" class="selectArrow labSelect" id="summonHeartbeatOverrideValue" disabled><option value="0">0</option><option value="1">1</option><option selected value="2">2</option><option value="3">3</option></select></div><div class="labValueGrid"><div class="labValue"><div class="labValueK">RUNTIME STATE</div><div class="labValueV" id="summonHeartbeatRuntimeState">OFF</div></div><div class="labValue"><div class="labValueK">GATE</div><div class="labValueV" id="summonHeartbeatGateState">—</div></div></div><div class="body"><div class="r"><span class="rk2">Stock raw / age</span><span id="summonHeartbeatStock">—</span></div><div class="r"><span class="rk2">Selected / last applied</span><span id="summonHeartbeatApplied">2 / —</span></div><div class="r"><span class="rk2">Applied / TX fail / blocked</span><span id="summonHeartbeatCounts">0 / 0 / 0</span></div></div><div class="softNote">Session-only experimental override. It is OFF after every reboot and CAN full-recovery. Other 0x3F8 fields are preserved and existing transport safety checks remain active.</div><div class="softNote" id="summonHeartbeatSaveState" role="status">Loading session state…</div></section>
 </div></section>
 <section class="panel" id="panelUlc"><div class="panelin"><div class="paneltop"><button aria-label="Back" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">Lab</div></div><div class="panelHero">Lane Change</div><div class="panelSub">Configure confirmation, off-highway flags and the blind-spot setting. Controls share one CAN B output.</div><div class="settingsSaveState" role="status" aria-live="polite"></div>
 <section class="card" id="labUlcNoConfirmRow">
@@ -2019,6 +2023,29 @@ function renderR79Summary(r){
   if($('r79TxBig')){$('r79TxBig').textContent=displayState;$('r79TxBig').className='driveStateValue '+cls}
   if($('r79TxSub'))$('r79TxSub').textContent='R79 TX · '+reason;if($('labGearBig'))$('labGearBig').textContent=gear;
 }
+let summonHeartbeatSaved=null,summonHeartbeatSaving=false,summonHeartbeatEpoch=0;
+function renderSummonHeartbeatOverride(s){
+  s=s||{};const supported=s.supported===true,lab=s.labEnabled===true,enabled=s.enabled===true,value=Number(s.selectedValue),state=s.state||'—',stockValid=s.stockValid===true,appliedValid=s.lastAppliedValid===true;
+  const toggle=$('summonHeartbeatOverrideToggle'),select=$('summonHeartbeatOverrideValue');toggle.disabled=summonHeartbeatSaving||!supported||!lab;select.disabled=summonHeartbeatSaving||!supported||!lab;
+  if(!summonHeartbeatSaving){toggle.checked=enabled;select.value=String(Number.isInteger(value)&&value>=0&&value<=3?value:2)}
+  $('summonHeartbeatRuntimeState').textContent=state.replace('_',' ');$('summonHeartbeatRuntimeState').className='labValueV '+(state==='ACTIVE'?'good':state==='WAIT_STOCK'?'warn':state==='OFF'?'':'bad');
+  $('summonHeartbeatGateState').textContent=s.gateOpen?'OPEN':'CLOSED';$('summonHeartbeatGateState').className='labValueV '+(s.gateOpen?'good':'bad');
+  $('summonHeartbeatStock').textContent=stockValid?(String(s.stockValue)+' / '+(Number(s.stockAgeMs)>=999999?'—':fmtMs(s.stockAgeMs))):'—';
+  $('summonHeartbeatApplied').textContent=select.value+' / '+(appliedValid?String(s.lastAppliedValue):'—');
+  $('summonHeartbeatCounts').textContent=(s.appliedCount||0)+' / '+(s.txFail||0)+' / '+(s.blocked||0);
+  $('summonHeartbeatRowState').textContent=enabled?'ON':'EXP';$('summonHeartbeatSaveState').textContent=!lab?'LAB is disabled':!supported?'Unsupported topology':enabled?'Session active · resets OFF on reboot':'Session only · OFF after reboot';
+}
+async function fetchSummonHeartbeatOverride(){const epoch=summonHeartbeatEpoch;try{const s=await jget('/api/lab/summon-heartbeat/stats');if(epoch!==summonHeartbeatEpoch||summonHeartbeatSaving)return;summonHeartbeatSaved=s;renderSummonHeartbeatOverride(s)}catch(e){if(!summonHeartbeatSaved)$('summonHeartbeatSaveState').textContent='Session state unavailable · retrying'}}
+async function updateSummonHeartbeatOverride(){
+  if(summonHeartbeatSaving||!summonHeartbeatSaved||summonHeartbeatSaved.labEnabled!==true)return;
+  const enabled=$('summonHeartbeatOverrideToggle').checked,value=Number($('summonHeartbeatOverrideValue').value);
+  if(!Number.isInteger(value)||value<0||value>3){renderSummonHeartbeatOverride(summonHeartbeatSaved);$('summonHeartbeatSaveState').textContent='Choose a raw value from 0 to 3';return}
+  summonHeartbeatSaving=true;summonHeartbeatEpoch++;renderSummonHeartbeatOverride({...summonHeartbeatSaved,enabled,selectedValue:value});$('summonHeartbeatSaveState').textContent='Applying…';
+  try{summonHeartbeatSaved=await featurePostJson('/api/lab/summon-heartbeat/update?enabled='+(enabled?1:0)+'&value='+value);$('summonHeartbeatSaveState').textContent=enabled?'Session active · resets OFF on reboot':'Session only · OFF after reboot'}
+  catch(e){try{summonHeartbeatSaved=await jget('/api/lab/summon-heartbeat/stats')}catch(x){}$('summonHeartbeatSaveState').textContent='Apply failed · restored controller state'}
+  finally{summonHeartbeatSaving=false;summonHeartbeatEpoch++;renderSummonHeartbeatOverride(summonHeartbeatSaved)}
+}
+$('summonHeartbeatOverrideToggle').onchange=updateSummonHeartbeatOverride;$('summonHeartbeatOverrideValue').onchange=updateSummonHeartbeatOverride;
 let r79ApSaved=null,r79ApSaving=false,r79ApEpoch=0;
 function renderR79ApControl(s,force=false){
   if(!s)return;
@@ -2749,6 +2776,7 @@ function pollTick(force=false){
   else if(p==='panelVisionControl')pollDue('visionControl',800,fetchVisionControlLab,now,force);
   else if(p==='panelCountry')pollDue('country',800,fetchCountryOverrideLab,now,force);
   else if(p==='panelNagModeH')pollDue('humanLab',800,()=>fetchNagHumanLab(force),now,force);
+  else if(p==='panelLabSummonHeartbeat')pollDue('summonHeartbeat',800,fetchSummonHeartbeatOverride,now,force);
   else if(p==='panelPedalMap')pollDue('pedalMap',800,fetchPedalMap,now,force);
   else if(p==='panelAutoLaneChange')pollDue('autoLc293',800,fetchAutoLaneChangeLab,now,force);
   else if(p==='panelUlc')pollDue('ulc',800,fetchLab,now,force);

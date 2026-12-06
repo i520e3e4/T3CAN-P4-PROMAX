@@ -816,6 +816,7 @@ body.p4-2027 #preheatRaw .listkey{overflow-wrap:anywhere}
 <div class="listrow clickable" data-panel="panelContinuousAp" id="continuousApSettingsRow"><div><div class="listkey">AP 连续恢复</div><div class="listdesc" id="continuousApDesc">收到转向灯变道信号后重新接入 AP。</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelFsd"><div><div class="listkey">FSD 可视化</div><div class="listdesc">配置底盘总线上的 FSD 信号。</div></div><span class="chev">›</span></div>
 <div class="listrow clickable" data-panel="panelCountry" id="countryOverrideSettingsRow"><div><div class="listkey">国家 / 地图</div><div class="listdesc">更改国家和地图信号。</div></div><div class="rowRight"><span class="value" id="countryOverrideRowState">原厂 / 原厂</span><span class="chev">›</span></div></div>
+<div class="listrow clickable" data-panel="panelLabSummonHeartbeat" id="summonHeartbeatLabRow"><div><div class="listkey">Summon Heartbeat Override</div><div class="listdesc">测试召唤心跳信号。</div></div><div class="rowRight"><span class="value" id="summonHeartbeatRowState">实验</span><span class="chev">›</span></div></div>
 <div class="listrow clickable" data-panel="panelSummon" hidden style="display:none"><div><div class="listkey">召唤状态</div><div class="listdesc" id="setSumDesc">查看当前召唤会话和状态。</div></div><span class="chev">›</span></div>
 </section>
 </main>
@@ -1254,6 +1255,9 @@ body.p4-2027 #preheatRaw .listkey{overflow-wrap:anywhere}
 <div class="r"><span class="rk2">高速公路状态变化</span><span id="tlHighwayTransitions">—</span></div><div class="r"><span class="rk2">TLSSC 所有权 / 清除</span><span id="tlsscOwnership">—</span></div><div class="r"><span class="rk2">清除 TX 成功 / 失败</span><span id="tlsscClearTx">0 / 0</span></div>
 </div>
 </section>
+</div></section>
+<section class="panel" id="panelLabSummonHeartbeat"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">实验</div></div><div class="panelHero">Summon Heartbeat Override</div><div class="panelSub">0x3F8 UI_driverAssistControl · UI_summonHeartbeat 位 2–3 · 原始值 0–3。</div>
+<section class="card"><div class="labControlRow"><div><div class="labControlTitle">持续覆写</div><div class="labControlSub">将所选原始值应用到每一帧有效的原车帧</div></div><label class="toggle"><input aria-label="召唤心跳持续覆写" id="summonHeartbeatOverrideToggle" type="checkbox" disabled/><span class="track"></span></label></div><div class="labControlRow"><div><div class="labControlTitle">原始值</div><div class="labControlSub">两位字段 · 0、1、2 或 3</div></div><select aria-label="召唤心跳原始值" class="selectArrow labSelect" id="summonHeartbeatOverrideValue" disabled><option value="0">0</option><option value="1">1</option><option selected value="2">2</option><option value="3">3</option></select></div><div class="labValueGrid"><div class="labValue"><div class="labValueK">运行状态</div><div class="labValueV" id="summonHeartbeatRuntimeState">OFF</div></div><div class="labValue"><div class="labValueK">门控</div><div class="labValueV" id="summonHeartbeatGateState">—</div></div></div><div class="body"><div class="r"><span class="rk2">原车原始值 / 时效</span><span id="summonHeartbeatStock">—</span></div><div class="r"><span class="rk2">所选值 / 最近应用值</span><span id="summonHeartbeatApplied">2 / —</span></div><div class="r"><span class="rk2">已应用 / 发送失败 / 被阻止</span><span id="summonHeartbeatCounts">0 / 0 / 0</span></div></div><div class="softNote">仅本次会话有效的实验性覆写。每次重启以及 CAN 完全恢复后都会自动关闭。0x3F8 的其他字段保持原样，现有的传输安全检查仍然有效。</div><div class="softNote" id="summonHeartbeatSaveState" role="status">正在加载会话状态…</div></section>
 </div></section>
 <section class="panel" id="panelUlc"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn"><svg aria-hidden="true" class="backIcon" viewbox="0 0 24 24"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div class="paneltitle">实验</div></div><div class="panelHero">变道</div><div class="panelSub">配置确认方式、非高速标志和盲点设置。各项控制共用一个 CAN B 输出。</div><div class="settingsSaveState" role="status" aria-live="polite"></div>
 <section class="card" id="labUlcNoConfirmRow">
@@ -2027,6 +2031,29 @@ function renderR79Summary(r){
   if($('r79TxBig')){$('r79TxBig').textContent=displayState;$('r79TxBig').className='driveStateValue '+cls}
   if($('r79TxSub'))$('r79TxSub').textContent='R79 TX · '+reason;if($('labGearBig'))$('labGearBig').textContent=gear;
 }
+let summonHeartbeatSaved=null,summonHeartbeatSaving=false,summonHeartbeatEpoch=0;
+function renderSummonHeartbeatOverride(s){
+  s=s||{};const supported=s.supported===true,lab=s.labEnabled===true,enabled=s.enabled===true,value=Number(s.selectedValue),state=s.state||'—',stockValid=s.stockValid===true,appliedValid=s.lastAppliedValid===true;
+  const toggle=$('summonHeartbeatOverrideToggle'),select=$('summonHeartbeatOverrideValue');toggle.disabled=summonHeartbeatSaving||!supported||!lab;select.disabled=summonHeartbeatSaving||!supported||!lab;
+  if(!summonHeartbeatSaving){toggle.checked=enabled;select.value=String(Number.isInteger(value)&&value>=0&&value<=3?value:2)}
+  $('summonHeartbeatRuntimeState').textContent=state.replace('_',' ');$('summonHeartbeatRuntimeState').className='labValueV '+(state==='ACTIVE'?'good':state==='WAIT_STOCK'?'warn':state==='OFF'?'':'bad');
+  $('summonHeartbeatGateState').textContent=s.gateOpen?'OPEN':'CLOSED';$('summonHeartbeatGateState').className='labValueV '+(s.gateOpen?'good':'bad');
+  $('summonHeartbeatStock').textContent=stockValid?(String(s.stockValue)+' / '+(Number(s.stockAgeMs)>=999999?'—':fmtMs(s.stockAgeMs))):'—';
+  $('summonHeartbeatApplied').textContent=select.value+' / '+(appliedValid?String(s.lastAppliedValue):'—');
+  $('summonHeartbeatCounts').textContent=(s.appliedCount||0)+' / '+(s.txFail||0)+' / '+(s.blocked||0);
+  $('summonHeartbeatRowState').textContent=enabled?'ON':'实验';$('summonHeartbeatSaveState').textContent=!lab?'实验功能未启用':!supported?'当前车型拓扑不支持':enabled?'会话已启用 · 重启后自动关闭':'仅本次会话有效 · 重启后关闭';
+}
+async function fetchSummonHeartbeatOverride(){const epoch=summonHeartbeatEpoch;try{const s=await jget('/api/lab/summon-heartbeat/stats');if(epoch!==summonHeartbeatEpoch||summonHeartbeatSaving)return;summonHeartbeatSaved=s;renderSummonHeartbeatOverride(s)}catch(e){if(!summonHeartbeatSaved)$('summonHeartbeatSaveState').textContent='会话状态不可用 · 正在重试'}}
+async function updateSummonHeartbeatOverride(){
+  if(summonHeartbeatSaving||!summonHeartbeatSaved||summonHeartbeatSaved.labEnabled!==true)return;
+  const enabled=$('summonHeartbeatOverrideToggle').checked,value=Number($('summonHeartbeatOverrideValue').value);
+  if(!Number.isInteger(value)||value<0||value>3){renderSummonHeartbeatOverride(summonHeartbeatSaved);$('summonHeartbeatSaveState').textContent='请选择 0 到 3 之间的原始值';return}
+  summonHeartbeatSaving=true;summonHeartbeatEpoch++;renderSummonHeartbeatOverride({...summonHeartbeatSaved,enabled,selectedValue:value});$('summonHeartbeatSaveState').textContent='正在应用…';
+  try{summonHeartbeatSaved=await featurePostJson('/api/lab/summon-heartbeat/update?enabled='+(enabled?1:0)+'&value='+value);$('summonHeartbeatSaveState').textContent=enabled?'会话已启用 · 重启后自动关闭':'仅本次会话有效 · 重启后关闭'}
+  catch(e){try{summonHeartbeatSaved=await jget('/api/lab/summon-heartbeat/stats')}catch(x){}$('summonHeartbeatSaveState').textContent='应用失败 · 已恢复为控制器状态'}
+  finally{summonHeartbeatSaving=false;summonHeartbeatEpoch++;renderSummonHeartbeatOverride(summonHeartbeatSaved)}
+}
+$('summonHeartbeatOverrideToggle').onchange=updateSummonHeartbeatOverride;$('summonHeartbeatOverrideValue').onchange=updateSummonHeartbeatOverride;
 let r79ApSaved=null,r79ApSaving=false,r79ApEpoch=0;
 function renderR79ApControl(s,force=false){
   if(!s)return;
@@ -2757,6 +2784,7 @@ function pollTick(force=false){
   else if(p==='panelVisionControl')pollDue('visionControl',800,fetchVisionControlLab,now,force);
   else if(p==='panelCountry')pollDue('country',800,fetchCountryOverrideLab,now,force);
   else if(p==='panelNagModeH')pollDue('humanLab',800,()=>fetchNagHumanLab(force),now,force);
+  else if(p==='panelLabSummonHeartbeat')pollDue('summonHeartbeat',800,fetchSummonHeartbeatOverride,now,force);
   else if(p==='panelPedalMap')pollDue('pedalMap',800,fetchPedalMap,now,force);
   else if(p==='panelAutoLaneChange')pollDue('autoLc293',800,fetchAutoLaneChangeLab,now,force);
   else if(p==='panelUlc')pollDue('ulc',800,fetchLab,now,force);

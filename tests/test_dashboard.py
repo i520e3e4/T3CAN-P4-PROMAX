@@ -30,7 +30,7 @@ for p in list(root.glob('*.h'))+list(root.glob('*.ino'))+list(root.glob('*.md'))
 print(f'PASS: {len(scripts)} JavaScript scripts parsed, physical DOM IDs, fixed profile selection, gzip/source identity, native API and removed transport scan')
 
 # Removed menus and APIs must not survive in the shipped dashboard.
-for retired in ('panelLabR79','panelLabSummonHeartbeat','panelLabAutoLaneChange','panelLabDriverWindow','panelLabDriverMonitor','bannedCarToggle','tlsscRestoreToggle'):
+for retired in ('panelLabR79','panelLabAutoLaneChange','panelLabDriverWindow','panelLabDriverMonitor','bannedCarToggle','tlsscRestoreToggle'):
  assert retired not in d.ids, retired
 assert 'data-panel="panelR79"' in html
 # Settings retain their original navigation and inline root controls.
