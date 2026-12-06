@@ -163,12 +163,12 @@ static void p4WifiApplyRadioSettings() {
   protos.ghz_2g = (bm == WIFI_BAND_MODE_5G_ONLY) ? 0 : p2;
   protos.ghz_5g = (bm == WIFI_BAND_MODE_2G_ONLY) ? 0 : p5;
   p4WifiLastProtoErr = (int32_t)esp_wifi_set_protocols(WIFI_IF_AP, &protos);
-  // PMF 不强制（本地移植 .11 加固思路，2026-12-06）：capable=true / required=false，
-  // 避免不支持 PMF 的老客户端在四次握手阶段被拒、误报“密码错误”。
-  wifi_pmf_config_t pmfCfg = {};
-  pmfCfg.capable = true;
-  pmfCfg.required = false;
-  (void)esp_wifi_set_pmf_config(&pmfCfg);
+  // PMF 关闭（本地移植 .11 加固思路，2026-12-06 修正）：上游 .11 称 PMF disabled。
+  // 本核心（Arduino core 3.3.12 / IDF 5.5.5）已删除旧的 esp_wifi_set_pmf_config()
+  // 全局接口，PMF 改由 esp_wifi_disable_pmf_config(ifx) 在运行时关闭；
+  // 板子热点是本地配置入口，关 PMF 可避免不支持 PMF 的老客户端在四次握手
+  // 阶段被拒、误报“密码错误”。失败时忽略（仅影响加固项，不影响联网）。
+  (void)esp_wifi_disable_pmf_config(WIFI_IF_AP);
 #ifdef P4CAN_HOSTED_C5
   const bool useHt20 = (bm == WIFI_BAND_MODE_2G_ONLY) || (p4WifiEffectiveChannel() <= 14);
 #else
