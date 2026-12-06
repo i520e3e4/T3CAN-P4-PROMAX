@@ -163,6 +163,12 @@ static void p4WifiApplyRadioSettings() {
   protos.ghz_2g = (bm == WIFI_BAND_MODE_5G_ONLY) ? 0 : p2;
   protos.ghz_5g = (bm == WIFI_BAND_MODE_2G_ONLY) ? 0 : p5;
   p4WifiLastProtoErr = (int32_t)esp_wifi_set_protocols(WIFI_IF_AP, &protos);
+  // PMF 不强制（本地移植 .11 加固思路，2026-12-06）：capable=true / required=false，
+  // 避免不支持 PMF 的老客户端在四次握手阶段被拒、误报“密码错误”。
+  wifi_pmf_config_t pmfCfg = {};
+  pmfCfg.capable = true;
+  pmfCfg.required = false;
+  (void)esp_wifi_set_pmf_config(&pmfCfg);
 #ifdef P4CAN_HOSTED_C5
   const bool useHt20 = (bm == WIFI_BAND_MODE_2G_ONLY) || (p4WifiEffectiveChannel() <= 14);
 #else
@@ -237,6 +243,12 @@ static bool p4NetworkBeginWifi() {
       (void)info;
       switch (event) {
         case ARDUINO_EVENT_WIFI_AP_START:
+          // 事件重锁（本地移植 .11 加固思路，2026-12-06）：SoftAP 启动可能把
+          // 启动前下发的频段/协议/PMF 设置冲掉，AP 起来后整套重下一次。
+          p4WifiApplyRadioSettings();
+          WiFi.setSleep(false);
+          (void)esp_wifi_set_ps(WIFI_PS_NONE);
+          break;
         case ARDUINO_EVENT_WIFI_STA_START:
         case ARDUINO_EVENT_WIFI_STA_CONNECTED:
         case ARDUINO_EVENT_WIFI_STA_GOT_IP:

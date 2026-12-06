@@ -208,8 +208,12 @@ static void lightingObserve(uint8_t bus,uint32_t id,uint8_t dlc,const uint8_t *d
     if((id==0x249u&&dlc==4u)||(id==0x3e9u&&dlc==8u)){
       auto &t=id==0x249u?s.stalk:s.body;
       const bool stalk=id==0x249u;
+      // 0x249 自回显必须整帧 4 字节精确匹配（本地移植 .11 修复思路，2026-12-06）：
+      // 旧的模糊匹配只比 data[1] 高半字节与 data[2..3]，真人拉杆与自注入帧仅计数器/
+      // 校验字节不同，会被误判为回显吞掉，导致爆闪中单拉拨杆停不下来。真人帧带
+      // 车端自己的计数器与校验，整帧比对即可区分；自注入帧在总线上原样回显。
       const bool echo=t.sent&&lightingAgeOkPure(ms,t.sentMs,stalk?699u:199u)&&
-        (stalk?((data[1]&0xf0u)==(t.last[1]&0xf0u)&&memcmp(data+2,t.last+2,2)==0):memcmp(data,t.last,6)==0);
+        (stalk?memcmp(data,t.last,4)==0:memcmp(data,t.last,6)==0);
       const bool checksum=stalk?data[0]==leftStalkChecksumPure(data,data[1]&15u):data[7]==teslaAdditiveChecksumPure(0x3e9u,data);
       if(!echo&&checksum){
         t.valid=true;t.ms=ms;memcpy(t.data,data,dlc);

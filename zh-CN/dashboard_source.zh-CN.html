@@ -1126,7 +1126,7 @@ body.p4-2027 #preheatRaw .listkey{overflow-wrap:anywhere}
 </section></div></section>
 <section class="panel" id="panelSeatMemory"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn">‹</button><div class="paneltitle">功能</div></div><div class="panelHero">副驾座椅记忆</div><div class="panelSub">标定副驾驶「无人」与「有人」位置，上车坐稳并系好安全带后自动舒适后调。</div><div class="settingsSaveState" id="seatMemStatus" role="status" aria-live="polite">正在加载…</div>
 <section class="card">
-<div class="labControlRow"><div><div class="labControlTitle">副驾自动便利进出</div><div class="labControlSub">选项 B：需同时检测到【座椅有人 + 插上安全带】才自动调至有人位置</div></div><label class="toggle"><input id="seatAutoToggle" type="checkbox" disabled/><span class="track"></span></label></div>
+<div class="labControlRow"><div><div class="labControlTitle">副驾自动便利进出</div><div class="labControlSub">需同时检测到【座椅有人 + 插上安全带】才自动调至有人位置</div></div><label class="toggle"><input id="seatAutoToggle" type="checkbox" disabled/><span class="track"></span></label></div>
 <div class="labControlRow"><div><div class="labControlTitle">离座且解带自动回无人位</div><div class="labControlSub">P 挡静止、无人占位且解开安全带 1.5 秒后自动回到无人位置</div></div><label class="toggle"><input id="seatReturnToggle" type="checkbox" disabled/><span class="track"></span></label></div>
 <div class="labValueGrid">
 <div class="labValue"><div class="labValueK">副驾传感器 (占位 / 安全带)</div><div class="labValueV" id="seatSensorState">—</div></div>
@@ -1637,7 +1637,7 @@ function renderSeatMemory(s){
   if($('seatMemStatus'))$('seatMemStatus').textContent=!s?'控制器不可用':!txOk?'当前车型 BODY 总线为只听模式，不支持发送座椅控制':!posOk?'正在等待车身 0x4E3 座椅位置反馈…':!tmplOk?'正在等待车身 0x4F3 控制模板…':s.action===1?'正在自动调节至有人位置…':s.action===2?'正在恢复至无人位置…':s.action===3?'手动微调中…':'就绪 · 可标定与自动便利进出';
 }
 async function fetchSeatMemory(){try{const s=await jget('/api/seat/stats');renderSeatMemory(s)}catch(e){renderSeatMemory(null)}}
-async function seatPostConfig(){if(seatMemBusy)return;seatMemBusy=true;renderSeatMemory(seatMemSaved);try{const s=await featurePostJson('/api/seat/config?autoEnabled='+($('seatAutoToggle').checked?'1':'0')+'&returnUnoccupied='+($('seatReturnToggle').checked?'1':'0'));renderSeatMemory(s)}catch(e){await fetchSeatMemory()}finally{seatMemBusy=false;renderSeatMemory(seatMemSaved)}}
+async function seatPostConfig(){if(seatMemBusy)return;const autoEn=$('seatAutoToggle').checked,retUn=$('seatReturnToggle').checked;seatMemBusy=true;renderSeatMemory(seatMemSaved);$('seatAutoToggle').checked=autoEn;$('seatReturnToggle').checked=retUn;try{const s=await featurePostJson('/api/seat/config?autoEnabled='+(autoEn?'1':'0')+'&returnUnoccupied='+(retUn?'1':'0'));renderSeatMemory(s)}catch(e){await fetchSeatMemory()}finally{seatMemBusy=false;renderSeatMemory(seatMemSaved)}}
 async function seatDoAction(act){if(seatMemBusy)return;seatMemBusy=true;renderSeatMemory(seatMemSaved);try{const s=await featurePostJson('/api/seat/action?action='+encodeURIComponent(act));renderSeatMemory(s)}catch(e){await fetchSeatMemory()}finally{seatMemBusy=false;renderSeatMemory(seatMemSaved)}}
 if($('seatAutoToggle'))$('seatAutoToggle').onchange=seatPostConfig;
 if($('seatReturnToggle'))$('seatReturnToggle').onchange=seatPostConfig;

@@ -1,3 +1,20 @@
+# T3CAN-P4-PROMAX 本地修复（基于 v3.35.3.10 源码，2026-12-06）
+
+上游 v3.35.3.11 起不再公开源码（仅发 OTA 二进制，且其引脚配置与本板不符，不可直接刷）。
+本版跳过 .11 二进制，将其更新日志中描述的三处小修复按思路在本地源码重新实现：
+
+- **远光爆闪单拉停止**：0x249 自回显过滤由模糊匹配改为整帧 4 字节精确匹配
+  （`lighting/lighting_runtime.h`），真人拉杆（车端计数器/校验不同）不再被误判为
+  自注入回显吞掉，爆闪运行中单拉拨杆可正常停止。
+- **副驾座椅记忆开关修复**：仪表盘 `seatPostConfig` 改为先捕获开关状态再渲染忙碌态，
+  修复点击便利进出开关被旧状态复位、开关点不开的问题（中英文仪表盘同步）；
+  并删除说明文字中的“选项 B：/ Option B:”前缀。
+- **C6 Wi-Fi 加固补齐**：射频设置中显式下发 PMF 不强制（capable=true / required=false），
+  并在 SoftAP 启动事件中重锁整套射频设置（频段/协议/PMF/禁休眠），
+  避免 AP 启动把启动前下发的兼容设置冲掉。
+
+版本号：FW_VERSION 3.35.3.10.1（本地版，与上游 .10 区分）。
+
 # P4-CAN Universal 3.35.3.10 — 2026-12-03
 
 Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) (`3.35.3.10` + Android App `v1.3.1-zh-CN`):
