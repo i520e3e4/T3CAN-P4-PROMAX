@@ -1,5 +1,6 @@
 #pragma once
 #include "lighting_reference_pure.h"
+#include "../ambient_pure.h"
 #include "../auto_blinker_pure.h"
 #include "../tesla_can_fields_pure.h"
 
@@ -41,6 +42,24 @@ struct LightingRuntime {
   bool rearFogWeAsserted=false, rearFogLevelHold=false, rearFogUiZeroPending=false;
   uint8_t rearFogHoldOffLeft=0, rearFogTurnOffTries=0;
   uint32_t lastBodyAttempt=0, lastStalkAttempt=0, strobeConflicts=0;
+  // Ambient blink (0x679): rewrite template + factory template captured
+  // from stock frames, two turn trackers (CHASSIS feeds [0], BODY feeds
+  // [1]; either active triggers), session flag, and our last sent frame
+  // for echo suppression. All of it resets with the lighting epoch on CAN
+  // recovery, like the other lighting state; the switch itself is
+  // persistent NVS and is never reset by recovery.
+  // No "={}" here: a default member initializer on an array of a struct
+  // with its own default member initializers would make LightingRuntime a
+  // non-aggregate in C++17 (breaks `lightingState={}` resets). The
+  // elements still get AmbientTrackerPure's member defaults via
+  // value-initialization.
+  AmbientTrackerPure ambTracker[2];
+  bool ambSession=false;
+  bool ambTemplateValid=false, ambFactoryValid=false;
+  uint32_t ambTemplateMs=0, ambFactoryMs=0, ambShadowMs=0, ambLastSendMs=0;
+  uint8_t ambTemplateBus=0xFF;
+  uint8_t ambTemplate[7]={}, ambFactory[7]={}, ambShadow[7]={};
+  uint8_t ambCarD4=0, ambBrightPeak=0;
 };
 static portMUX_TYPE lightingSettingsMux=portMUX_INITIALIZER_UNLOCKED;
 static LightingRuntime lightingState;
@@ -51,6 +70,16 @@ static uint8_t lightingPilotMode=0; // 0=off, 1=20x burst/gesture, 2=1Hz pilot p
 static bool lightingReverseRearFog=false;
 static bool lightingHornFlash=false;
 static uint32_t lightingTxOk=0,lightingTxFail=0;
+// Ambient blink config mirrors (RAM; persisted as three packed keys in
+// Preferences namespace "features": ambBlink / ambTune / ambAlt).
+// Defaults match the reference firmware: off, preset 5 red, breathe,
+// colour 2 follows the car, hi 255, lo 0, rate 100.
+static bool ambientBlink=false;
+static uint8_t ambientPreset=AMBIENT_PRESET_DEFAULT_PURE;
+static uint8_t ambientMode=0, ambientColor2=0;
+static uint8_t ambientHi=AMBIENT_HI_DEFAULT_PURE, ambientLo=AMBIENT_LO_DEFAULT_PURE;
+static uint8_t ambientRate=AMBIENT_RATE_DEFAULT_PURE;
+static uint32_t ambientTxOk=0, ambientTxFail=0;
 
 static bool lightingApSnapshot(uint32_t now) {
   portENTER_CRITICAL(&stateMux);
@@ -72,6 +101,80 @@ static void lightingSettingsLoad(){
     lightingReverseRearFog=(raw&0x40u)!=0;
     lightingHornFlash=(raw&0x80u)!=0;
   }
+  // Ambient blink: three packed keys, each validated per the reference
+  // load rules; a failed check keeps the defaults above.
+  if(p.begin("features",true)){
+    uint8_t preset=AMBIENT_PRESET_DEFAULT_PURE; bool blink=false;
+    if(ambientUnpackBlinkPure(p.getUInt("ambBlink",0),preset,blink)){
+      ambientPreset=preset; ambientBlink=blink;
+    }
+    uint8_t rate=AMBIENT_RATE_DEFAULT_PURE, lo=AMBIENT_LO_DEFAULT_PURE,
+            hi=AMBIENT_HI_DEFAULT_PURE;
+    if(ambientUnpackTunePure(p.getUInt("ambTune",0),rate,lo,hi)){
+      ambientRate=rate; ambientLo=lo; ambientHi=hi;
+    }
+    uint8_t color2=0, mode=0;
+    if(ambientUnpackAltPure(p.getUInt("ambAlt",0),color2,mode)){
+      ambientColor2=color2; ambientMode=mode;
+    }
+    p.end();
+  }
+}
+static bool lightingAmbientSaveBlink(bool blink,uint8_t preset){
+  if(preset<1u||preset>7u||!canTxBarrierMutex||xSemaphoreTake(canTxBarrierMutex,pdMS_TO_TICKS(100))!=pdTRUE)return false;
+  Preferences p;bool saved=false;
+  if(p.begin("features",false)){
+    const uint32_t value=ambientPackBlinkPure(preset,blink);
+    saved=p.putUInt("ambBlink",value)==sizeof(uint32_t)&&p.getUInt("ambBlink",0)==value;
+    p.end();
+  }
+  if(saved){
+    portENTER_CRITICAL(&lightingSettingsMux);
+    ambientBlink=blink;ambientPreset=preset;
+    if(!blink){
+      // Switch off clears the session and the tracker edge state.
+      lightingState.ambSession=false;
+      lightingState.ambTracker[0]=AmbientTrackerPure{};
+      lightingState.ambTracker[1]=AmbientTrackerPure{};
+    }
+    portEXIT_CRITICAL(&lightingSettingsMux);
+  }
+  xSemaphoreGive(canTxBarrierMutex);return saved;
+}
+static bool lightingAmbientSaveTune(uint8_t rate,uint8_t lo,uint8_t hi){
+  if(rate<AMBIENT_RATE_MIN_PURE||rate>AMBIENT_RATE_MAX_PURE||lo>128u||hi<=lo||
+     !canTxBarrierMutex||xSemaphoreTake(canTxBarrierMutex,pdMS_TO_TICKS(100))!=pdTRUE)return false;
+  Preferences p;bool saved=false;
+  if(p.begin("features",false)){
+    const uint32_t value=ambientPackTunePure(rate,lo,hi);
+    saved=p.putUInt("ambTune",value)==sizeof(uint32_t)&&p.getUInt("ambTune",0)==value;
+    p.end();
+  }
+  if(saved){
+    portENTER_CRITICAL(&lightingSettingsMux);
+    ambientRate=rate;ambientLo=lo;ambientHi=hi;
+    portEXIT_CRITICAL(&lightingSettingsMux);
+  }
+  xSemaphoreGive(canTxBarrierMutex);return saved;
+}
+static bool lightingAmbientSaveAlt(uint8_t mode,uint8_t color2){
+  if(mode>1u||color2>7u||!canTxBarrierMutex||xSemaphoreTake(canTxBarrierMutex,pdMS_TO_TICKS(100))!=pdTRUE)return false;
+  Preferences p;bool saved=false;
+  if(p.begin("features",false)){
+    const uint32_t value=ambientPackAltPure(color2,mode);
+    saved=p.putUInt("ambAlt",value)==sizeof(uint32_t)&&p.getUInt("ambAlt",0)==value;
+    p.end();
+  }
+  if(saved){
+    portENTER_CRITICAL(&lightingSettingsMux);
+    ambientMode=mode;ambientColor2=color2;
+    // Changing mode/colour 2 forces the factory template to be
+    // re-captured before the next session starts.
+    lightingState.ambSession=false;
+    lightingState.ambFactoryValid=false;
+    portEXIT_CRITICAL(&lightingSettingsMux);
+  }
+  xSemaphoreGive(canTxBarrierMutex);return saved;
 }
 static bool lightingSettingsSaveAll(bool permission,uint8_t brakeMode,bool strobeGesture,uint8_t pilotMode,bool reverseRearFog,bool hornFlash){
   if(brakeMode>2u||pilotMode>3u||!canTxBarrierMutex||xSemaphoreTake(canTxBarrierMutex,pdMS_TO_TICKS(100))!=pdTRUE)return false;
@@ -154,6 +257,12 @@ static void lightingObserve(uint8_t bus,uint32_t id,uint8_t dlc,const uint8_t *d
     s.brake[i]=i==0?lightingDecodeBrake145Pure(data,dlc):lightingDecodeBrake39DPure(data,dlc);s.brakeMs[i]=ms;s.brakeSeen[i]=true;
   }
   if((bus==P4_BODY||bus==P4_CHASSIS)&&id==LIGHTING_ID_REAR_FOG_LAMP&&dlc>=2u){
+    // 0x3E3 byte0 bit4 is also the turn-signal source for ambient blink:
+    // CHASSIS feeds tracker [0], BODY feeds tracker [1]; either active
+    // triggers. The tracker/bus mapping is an assumption (report §8.4) —
+    // the reference only shows one bit feeding two tracker instances.
+    ambientTrackerStepPure(s.ambTracker[bus==P4_CHASSIS?0u:1u],
+                           ((data[0]>>4)&1u)!=0u,ms);
     // 0x3E3 d1[1:0] VCRIGHT_rearFogLightStatus: 0=OFF, 1=ON, 2=FAULT, 3=SNA
     const bool nowOn=(data[LIGHTING_3E3_D1]&0x03u)==1u;
     if(s.rearFogLampMs!=0u&&s.rearFogLampOn&&!nowOn&&
@@ -165,6 +274,25 @@ static void lightingObserve(uint8_t bus,uint32_t id,uint8_t dlc,const uint8_t *d
     }
     s.rearFogLampOn=nowOn;
     s.rearFogLampMs=ms?ms:1u;
+  }
+  if(id==AMBIENT_ID_PURE&&dlc==AMBIENT_DLC_PURE){
+    // 0x679 ambient template, accepted from ANY bus: the reference never
+    // names the physical bus, so the rewrite is sent back to the bus this
+    // template came from (stats expose ambientTemplate/ambientBus for live
+    // verification). Echoes of our own rewrite (bytes 1-5 matching our
+    // last sent frame within 599 ms) never refresh the template.
+    const bool echo=ambientIsEchoPure(data,s.ambShadow,ms,s.ambShadowMs);
+    if(!echo){
+      memcpy(s.ambTemplate,data,7);s.ambTemplateMs=ms;s.ambTemplateValid=true;
+      s.ambTemplateBus=bus;
+      s.ambCarD4=data[4];
+      if(data[4]<=200u&&s.ambBrightPeak<data[4])s.ambBrightPeak=data[4];
+      // The factory template is the stock colour snapshot, refreshed from
+      // every stock frame while no session is active.
+      if(!s.ambSession){
+        memcpy(s.ambFactory,data,7);s.ambFactoryMs=ms;s.ambFactoryValid=true;
+      }
+    }
   }
   if(id==LIGHTING_ID_VEHICLE_CONTROL&&dlc>=3u&&dlc<=8u){
     const bool fromBody=(bus==P4_BODY);
@@ -264,6 +392,7 @@ static void lightingService(){
   enum StalkTxTarget:uint8_t{STALK_NONE=0,STALK_AP1,STALK_AP1_REL,STALK_STROBE,STALK_STROBE_REL,STALK_HORN,STALK_HORN_REL} stalkTarget=STALK_NONE;
   CanFrame bodyOut={};bodyOut.bus=P4_BODY;bool sendBody=false;
   CanFrame fogOut={};fogOut.bus=P4_BODY;bool sendFog=false;
+  CanFrame ambientOut={};bool sendAmbient=false;
   uint8_t stalkCounter=0,bodyCounter=0;
   bool requested=false,wantRearFogOn=false,isBurstEdge=false,horn3e9Next=false,fogHoldOffStep=false;
   portENTER_CRITICAL(&lightingSettingsMux);
@@ -274,6 +403,7 @@ static void lightingService(){
     lightingHs2ResetPure(s.hs2);s.strobeReleaseNeeded=false;s.ap1ReleaseNeeded=false;
     lightingHornFlashResetPure(s.horn);
     s.rearFogBurstEdges=0u;s.rearFogBurstLevel=false;s.rearFogAsserted=false;
+    s.ambSession=false;
     s.rearFogWeAsserted=false;s.rearFogRevHoldUntilMs=0u;s.rearFogUiZeroPending=false;
     s.rearFogHoldOffLeft=0u;s.rearFogTurnOffTries=0u;
   } else {
@@ -448,6 +578,67 @@ static void lightingService(){
         s.lastRearFogAttempt=now;
       }
     }
+
+    // D) 0x679 氛围灯转向联动（服务入口门控：开关、原厂模板有效且新鲜、
+    // 任一转向跟踪器活跃）。改写帧发回模板来源总线；PARTY 模板暂不发回
+    // （本服务不走 CAN A 的 validated 发送通道，见 ambient_pure.h [A1]）。
+    // 发送走本服务的屏障内 p4CanSendFrame 通路（与 0x249/0x3E9/0x273
+    // 相同）：canTxTwaiTransmitValidated 只发 CAN B，且本函数已持有屏障
+    // 锁，无法再调用它。
+    const bool ambTemplateFresh=s.ambTemplateValid&&
+        lightingAgeOkPure(now,s.ambTemplateMs,AMBIENT_TEMPLATE_FRESH_MS_PURE);
+    const bool ambFactoryFresh=s.ambFactoryValid&&
+        lightingAgeOkPure(now,s.ambFactoryMs,AMBIENT_TEMPLATE_FRESH_MS_PURE);
+    const bool ambTrackerActive=ambientTrackerActivePure(s.ambTracker[0],now)||
+        ambientTrackerActivePure(s.ambTracker[1],now);
+    const bool ambBusSendable=s.ambTemplateBus==P4_BODY||
+        s.ambTemplateBus==P4_CHASSIS;
+    const bool ambGate=ambientBlink&&ambTemplateFresh&&ambFactoryFresh&&
+        ambTrackerActive&&ambBusSendable;
+    if(ambGate){
+      if(!s.ambSession)s.ambSession=true;
+      // Drive the phase from the tracker with the newest edge; default [0].
+      const bool useSecond=ambientTrackerActivePure(s.ambTracker[1],now)&&
+          (!ambientTrackerActivePure(s.ambTracker[0],now)||
+           (int32_t)(s.ambTracker[1].lastEdgeMs-s.ambTracker[0].lastEdgeMs)>0);
+      const AmbientTrackerPure &trk=s.ambTracker[useSecond?1u:0u];
+      const uint32_t ambPeriod=ambientEffectivePeriodPure(trk.periodMs);
+      uint8_t ambRgb[3]={}, ambBright=ambientHi;
+      if(ambientMode==1u){
+        // Alternate: no rate scaling; switch colours at half period.
+        const uint32_t phase=(uint32_t)(now-trk.anchorMs)%ambPeriod;
+        if(phase>=(ambPeriod>>1))ambientAltRgbPure(ambientColor2,&s.ambFactory[1],ambRgb);
+        else ambientPresetRgbPure(ambientPreset,&s.ambFactory[1],ambRgb);
+        ambBright=ambientHi;  // [A4] assumed constant peak brightness
+      }else{
+        // Breathe: triangle wave, phase anchored on the blinker edge.
+        const uint32_t effPeriod=ambientBreathePeriodPure(trk.periodMs,ambientRate);
+        const uint32_t phase=(uint32_t)(now-trk.anchorMs)%effPeriod;
+        const uint8_t factor=ambientTriangleFactorPure(phase,effPeriod);
+        ambientPresetRgbPure(ambientPreset,&s.ambFactory[1],ambRgb);
+        ambBright=ambientBrightnessPure(ambientLo,ambientHi,factor);
+      }
+      if(uint32_t(now-s.ambLastSendMs)>=AMBIENT_TX_MIN_GAP_MS_PURE){
+        sendAmbient=true;
+        ambientOut.bus=s.ambTemplateBus;ambientOut.can_id=AMBIENT_ID_PURE;
+        ambientOut.can_dlc=AMBIENT_DLC_PURE;
+        ambientComposePure(s.ambTemplate,ambRgb,ambBright,ambientOut.data);
+        s.ambLastSendMs=now;
+      }
+    }else{
+      if(s.ambSession&&!ambTrackerActive&&s.ambFactoryValid&&
+         uint32_t(now-s.ambLastSendMs)>=AMBIENT_TX_MIN_GAP_MS_PURE){
+        // Both sides quiet: one trailing restore frame (factory template
+        // with byte0 bit3 set, [A7]), then the car resumes its own frames.
+        sendAmbient=true;
+        ambientOut.bus=s.ambTemplateBus;ambientOut.can_id=AMBIENT_ID_PURE;
+        ambientOut.can_dlc=AMBIENT_DLC_PURE;
+        memcpy(ambientOut.data,s.ambFactory,7);
+        ambientOut.data[0]=(uint8_t)(ambientOut.data[0]|0x08u);
+        s.ambLastSendMs=now;
+      }
+      s.ambSession=false;
+    }
   }
   portEXIT_CRITICAL(&lightingSettingsMux);
   if(sendBody){
@@ -494,6 +685,15 @@ static void lightingService(){
         if(s.rearFogTurnOffTries>=3u){s.rearFogWeAsserted=false;s.rearFogAsserted=false;}
       }
     }else lightingTxFail++;
+    portEXIT_CRITICAL(&lightingSettingsMux);
+  }
+  if(sendAmbient){
+    const esp_err_t result=p4CanSendFrame(&ambientOut);
+    portENTER_CRITICAL(&lightingSettingsMux);
+    if(result==ESP_OK){
+      ambientTxOk++;
+      memcpy(s.ambShadow,ambientOut.data,7);s.ambShadowMs=now;
+    }else ambientTxFail++;
     portEXIT_CRITICAL(&lightingSettingsMux);
   }
   xSemaphoreGive(canTxBarrierMutex);

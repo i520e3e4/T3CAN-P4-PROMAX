@@ -1226,6 +1226,24 @@ static int32_t p4ChipTempDeciC(uint32_t nowMs) {
   return cachedDeciC;
 }
 
+// Persistent boot counter (NVS namespace "sys", key "bootCount"). Unlike
+// rtcBootCount it survives a full power cut; setup() records it once per
+// boot via systemBootCountRecord(). A failed NVS write leaves 0 and the
+// counter simply retries on the next boot.
+static uint32_t bootCountPersistent = 0;
+static void systemBootCountRecord() {
+  if (bootCountPersistent != 0u) return;
+  Preferences p;
+  uint32_t count = 0;
+  if (p.begin("sys", false)) {
+    count = p.getUInt("bootCount", 0u) + 1u;
+    if (p.putUInt("bootCount", count) == sizeof(uint32_t) &&
+        p.getUInt("bootCount", 0u) == count)
+      bootCountPersistent = count;
+    p.end();
+  }
+  if (bootCountPersistent == 0u) bootCountPersistent = count;
+}
 static void systemCoreWriteStatus(JsonWriterArduino &jw) {
   jw.string("fwVersion", FW_VERSION);
   jw.string("chipModel", ESP.getChipModel());
@@ -1233,6 +1251,8 @@ static void systemCoreWriteStatus(JsonWriterArduino &jw) {
   jw.u32("cpuCores", ESP.getChipCores());
   const uint32_t now = (uint32_t)millis();
   jw.u32("uptimeS", (uint32_t)((now - bootTime) / 1000));
+  jw.u32("bootCount", (uint32_t)(bootCountPersistent));
+  jw.string("resetReason", resetReasonName(esp_reset_reason()));
   const int32_t tempDeciC = p4ChipTempDeciC(now);
   jw.boolean("chipTempValid", tempDeciC > -30000);
   if (tempDeciC > -30000) jw.fixed("chipTempC", tempDeciC, 1u);

@@ -1,3 +1,42 @@
+# T3CAN-P4-PROMAX 本地新增（基于 v3.35.3.10.3，2026-12-07）
+
+- **氛围灯转向联动（Ambient Blink）**：按 baicyber P4can-No-Reboot
+  公开固件（amb11）的逆向规格在本仓库自主实现，未搬运其源码
+  （逆向报告见本地 `albert-kl22-summon-re/REPORT-amb11-ambient.md`）。
+  原理：车机发 0x679 氛围灯帧（DLC=7：byte0 标志、bytes 1–3 RGB、
+  byte4 亮度、bytes 5–6 原样抄回），转向灯状态取 0x3E3 byte0 bit4；
+  转向灯亮起时约每 10 ms 把模板帧改写发回同一总线——呼吸模式按
+  三角波在转向周期内插值亮度（lo→hi，速率可调），交替模式在半
+  周期处切换主色/第二色；两路都静默后补发一帧原厂色收尾。
+  颜色表 7 色（默认红），第二色 0 为跟随车机当前色。开关与参数为
+  持久设置（NVS 命名空间 `features`，打包键 ambBlink / ambTune /
+  ambAlt，带校验与回读比对），默认关闭；灯光面板新增入口与状态行。
+  - 新增 `ambient_pure.h`（三角波亮度插值、颜色表、打包键编解码、
+    转向跟踪器、改写合成，附主机测试 `tests/test_ambient_pure.cpp`）、
+    `lighting/lighting_runtime.h` 运行时（0x679/0x3E3 接收分发、
+    灯光服务内改写发送、回声抑制）、`lighting/lighting_web.h`
+    （复用既有 `/api/lighting/stats` 与 `/api/lighting/update` 通道，
+    新增 ambient* 字段与 ambientBlink/Preset/Mode/Hi/Lo/Rate/Color2
+    七个键，与原版做法一致，未新增路由）。
+  - 假设与实车验证（逆向报告 §8 未确定项，均已取保守做法）：
+    0x679 所在总线未证实——模板从哪条总线来、改写就发回哪条总线，
+    stats 暴露 ambientTemplate/ambientBus，实车看 ambientBus 变真
+    且为哪条总线即定；两路 0x3E3 跟踪器按「任一路活跃即触发」处理
+    （CHASSIS 喂一路、BODY 喂一路）；回声抑制只实现已证实的第一
+    段 5 字节比对；交替模式亮度取恒定峰值 ambientHi；第二色跟随
+    车机色取原厂模板 RGB；呼吸 phase ≤ 59 ms 的分支未仿真（该处
+    三角波本就处于峰值）；收尾帧为原厂模板置 byte0 bit3；CAN 全
+    恢复后会话与模板状态随灯光运行时复位，开关本身不复位。
+- **重启原因记录**：状态页（P4 System）新增「启动次数 / 上次重启
+  原因」一行。启动次数为持久化计数（NVS 命名空间 `sys`、键
+  `bootCount`，每次启动 +1，断电不丢；与 RTC 内存的 rtcBootCount
+  不同，后者断电清零）；上次重启原因基于 ESP-IDF `esp_reset_reason`
+  （POWERON / SOFTWARE_RESET / PANIC / BROWNOUT 等）。接口为
+  `/api/system/stats?section=system` 的新增 `bootCount` 与
+  `resetReason` 字段。
+
+版本号：FW_VERSION 3.35.3.10.4（本地版）。
+
 # T3CAN-P4-PROMAX 本地新增（基于 v3.35.3.10.2，2026-12-06）
 
 - **SRU 召唤距离（坐标式无限距离召唤）**：按 baicyber P4can-No-Reboot
