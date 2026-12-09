@@ -109,7 +109,33 @@
 #include "can_runtime.h"
 #include "can_usb_logger_task.h"
 
+#ifdef SYS_STATUS_LED_GPIO
+static void sysStatusLedTask(void* /*arg*/) {
+  for (;;) {
+    const unsigned long now = millis();
+    const bool canActive = (lastCanFrameMs != 0) && ((now - lastCanFrameMs) < 1500UL);
+    if (canActive) {
+      // Fast blink when CAN bus frames are actively arriving
+      digitalWrite(SYS_STATUS_LED_GPIO, HIGH);
+      vTaskDelay(pdMS_TO_TICKS(80));
+      digitalWrite(SYS_STATUS_LED_GPIO, LOW);
+      vTaskDelay(pdMS_TO_TICKS(120));
+    } else {
+      // 1 Hz heartbeat blink when firmware is alive & idle
+      digitalWrite(SYS_STATUS_LED_GPIO, HIGH);
+      vTaskDelay(pdMS_TO_TICKS(150));
+      digitalWrite(SYS_STATUS_LED_GPIO, LOW);
+      vTaskDelay(pdMS_TO_TICKS(850));
+    }
+  }
+}
+#endif
+
 void setup() {
+#ifdef SYS_STATUS_LED_GPIO
+  pinMode(SYS_STATUS_LED_GPIO, OUTPUT);
+  digitalWrite(SYS_STATUS_LED_GPIO, HIGH); // Solid ON during boot init
+#endif
   const uint32_t diagnosticBootId = esp_random();
   p4TwaiDiagInit(diagnosticBootId);
   canDiagInit(diagnosticBootId);
@@ -354,6 +380,9 @@ void setup() {
   }
 
   P4CAN_SERIAL_PRINTLN("BOOT OK");
+#ifdef SYS_STATUS_LED_GPIO
+  xTaskCreate(sysStatusLedTask, "sys_led", 2048, nullptr, 1, nullptr);
+#endif
   canUsbStartTask();
   __atomic_fetch_add(&canUsbControllerEpoch, 1U, __ATOMIC_RELAXED);
 }
