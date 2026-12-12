@@ -1,113 +1,84 @@
 # T3CAN-P4-PROMAX Firmware
 
-[Chinese README](README.zh-CN.md)
+[中文说明](README.zh-CN.md)
 
-> This repository is a dedicated hardware adaptation for the T3CAN-P4-PROMAX
-> custom PCB. It is not a generic P4-CAN firmware package.
+T3CAN-P4-PROMAX is a three-channel CAN firmware for one specific board. The board uses a Waveshare ESP32-P4-Module-32MB (SKU 32604, the ordinary non-`-U` module) with an integrated ESP32-C6 for 2.4 GHz Wi-Fi. A single USB-C cable powers it, flashes it, and carries serial logs. The firmware runs three independent TWAI channels and serves an embedded Web panel over Wi-Fi. It supports the standard three-bus vehicles and the refreshed Model Y (Model Y L profile). It is not a generic P4-CAN build and does not run on other P4 boards.
 
-## T3CAN-P4-PROMAX hardware target
+Two bench full-flash images are published. Pick `prev3` or `postv3` by the P4 chip revision; the browser flasher does this automatically. The main dashboard firmware lives in this repository, but the current public release is diagnostic-only.
 
-The target board uses the **Waveshare ESP32-P4-Module-32MB** (SKU 32604),
-the ordinary non-`-U` module. It has an integrated ESP32-C6. The board's
-three CAN transceivers are wired as follows:
+## Identify the X179 harness
 
-```text
-CAN1 / BODY     TX GPIO20  RX GPIO21
-CAN2 / CHASSIS  TX GPIO22  RX GPIO23
-CAN3 / PARTY    TX GPIO26  RX GPIO27
-```
+Power the board from USB-C only. The X179 harness carries six CAN signals and nothing else.
 
-The C6 Hosted/SDIO wiring is internal to the module. See
-[`T3CAN-P4-PROMAX-HARDWARE.md`](T3CAN-P4-PROMAX-HARDWARE.md) and
-[`T3CAN-P4-PROMAX-VERIFICATION.md`](T3CAN-P4-PROMAX-VERIFICATION.md) for
-the hardware evidence and first-article checks.
+Look at which pair has terminals first: 13/14 or 4/5. If both pairs or neither pair has terminals, stop and check the harness. Read the holes on the harness mating face, not the back of the wires; colours in the diagrams separate channels only and are not actual wire colours. Match the holes, not the model year.
 
-**Do not use this project with the `-U` module, an ESP32-C5 companion, a
-16 MB flash board, MCP2515 hardware, or Flipper Zero hardware.**
+![Standard Model Y X179 harness to J2](docs/X179-Y.svg)
 
-## X179 wiring
+![Refreshed Model Y (Model Y L) X179 harness to J2](docs/X179-YL.svg)
 
-Connect only the six CAN signal wires:
+Sources: [Tesla X179 · Model Y SOP10](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-289/connector/x179/index.html) · [J2 · XY-HY2.0-7A21](https://item.szlcsc.com/datasheet/XY-HY2.0-7A21/20540873.html). SOP10 applies to the refreshed example only.
 
-| PCB `J_CAN` | Bus | Tesla X179 vehicle-side pin | Signal |
-|---:|---|---:|---|
-| 1 | CAN1 / BODY | 9 | Body CAN_H |
-| 2 | CAN1 / BODY | 10 | Body CAN_L |
-| 3 | CAN2 / CHASSIS | 13 | Chassis CAN_H |
-| 4 | CAN2 / CHASSIS | 14 | Chassis CAN_L |
-| 5 | CAN3 / PARTY | 2 | Party CAN_H |
-| 6 | CAN3 / PARTY | 3 | Party CAN_L |
-| 7 | Optional GND reference | X179 pin 20 (GND) | Optional experimental path |
-| 8 | Optional LV_RAW input | X179 pin 1 (+12V) | Do not use for normal operation |
+| J2 pin | Standard / legacy Model Y | Refreshed Model Y (Model Y L profile) | Channel |
+| --- | --- | --- | --- |
+| 1 / 2 | 9 / 10 | 9 / 10 | CAN1 — BODY on Standard; VH on refreshed Y |
+| 3 / 4 | 13 / 14 | 4 / 5 | CAN2 — CHASSIS on Standard; BD (BODY) on refreshed Y |
+| 5 / 6 | 2 / 3 | 2 / 3 | CAN3 — PARTY |
+| 7 | — | — | GND reference; leave open |
 
-![J_CAN to X179 wiring](docs/T3CAN-P4-PROMAX-X179-WIRING.svg)
+In each pair the first hole is H (P) and the second is L (N): 9=H, 10=L; 13=H, 14=L; 4=H, 5=L; 2=H, 3=L. On a refreshed Y, holes 13/14 are empty.
 
-J_CAN 7/8 are optional ground and low-voltage input paths, not CAN signals.
-Do not use the vehicle 12V path for normal operation: it may damage the
-vehicle HVAC/body power system and create unknown risks. This PCB is designed
-to be powered through USB-C 5V. Only qualified personnel should consider a
-closed-bench experiment after checking the complete PCB protection path; leave
-J_CAN 7/8 disconnected by default. Read the X179 diagram from the vehicle-side
-orientation shown and disconnect vehicle and PCB power before changing the harness.
+- Use the 13/14 vs 4/5 check to pick the column. If it is not clear, stop; do not re-pin a live connector or guess by year.
+- Check every hole with a meter before connecting. Reading the wrong hole, or repinning, can put X179 +12 V or ground onto a CAN pin.
+- This table comes from the harness diagrams and the firmware profiles. It has not been verified on a car.
 
-T3CAN-P4-PROMAX is a dedicated ESP32-P4/C6 CAN gateway firmware for this PCB. Third-party components, upstream lineage and their licenses are documented in [THIRD_PARTY.md](THIRD_PARTY.md).
+The V3.2 FINAL board uses `J2 = XY-HY2.0-7A21`: 7 pins, 2.0 mm pitch, right-angle, with a latch. Pin 1 is the square pad. The order is CAN1H, CAN1L, CAN2H, CAN2L, CAN3H, CAN3L, then GND reference on pin 7. Only pins 1–6 are used. Leave pin 7 open. X179 pin 1 is +12 V on the legacy diagram and unoccupied on the refreshed diagram; do not connect it in either case. Do not connect X179 pin 20 (GND) either.
 
-While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). This repository builds the integrated ESP32-C6 target used by T3CAN-P4-PROMAX.
+> **Old R16 boards are different.** R16 used an 8-pin `J_CAN` (six CAN signals, GND on pin 7, `LV_RAW` on pin 8). That connector is history. Its pin numbers, harness and power wiring do not apply to the V3.2 FINAL `J2`, and the two must never be mixed.
 
-> **v3.35.3.10 Updates** (synced from upstream):
-> - Polished the dashboard UI (English & zh-CN).
-> - Fixed intermittent Wi-Fi connection failures on C6 boards: 802.11ax now defaults off, high-compatibility 11b/g/n HT20 AP, modem sleep disabled.
-> - Fixed Wi-Fi not reconnecting after the relay (repeater) uplink dropped, without kicking connected hotspot clients.
-> - Added experimental passenger seat adjustment / seat memory (still being refined; observe-only on Model YL).
+## Hardware target
 
-## Dashboard preview
+| Item | V3.2 FINAL |
+| --- | --- |
+| Module | Waveshare ESP32-P4-Module-32MB, SKU 32604 (ordinary, non-`-U`) |
+| Radio | Integrated ESP32-C6, 2.4 GHz Wi-Fi over the module-internal Hosted/SDIO link |
+| Memory | 32 MB flash, PSRAM enabled |
+| CAN | 3 × TJA1051T/3, 5 V supply, 3.3 V I/O |
+| Power | USB-C 5 V only; no vehicle 12 V input and no dual-source switch |
+| PCB | 4 layers, 82 × 42 mm |
+| Harness connector | J2, XY-HY2.0-7A21, 7-pin 2.0 mm, square pad = pin 1 |
 
-The screenshots show the Wireless and Diagnostics pages rendered from the Simplified Chinese firmware's embedded dashboard. These are offline captures: the device is disconnected, and values shown are interface defaults or placeholders, not hardware readings.
+| Channel | P4 TX / RX | U0 pads | Transceiver | Standard profile | Model Y L profile |
+| --- | --- | --- | --- | --- | --- |
+| CAN1 | GPIO20 / GPIO21 | 29 / 30 | U2 | BODY | VH (VEHICLE) |
+| CAN2 | GPIO22 / GPIO23 | 31 / 32 | U3 | CHASSIS | BODY |
+| CAN3 | GPIO26 / GPIO27 | 53 / 54 | U4 | PARTY | PARTY |
+
+GPIO numbers are not U0 pad numbers (U0 pad 31 is GPIO22). The bus role changes with the profile; do not treat BODY or CHASSIS as a fixed name for a physical channel. Pin mapping, power and first-article checks are in [T3CAN-P4-PROMAX-HARDWARE.md](T3CAN-P4-PROMAX-HARDWARE.md).
+
+## Firmware and Web panel
+
+- Three independent TWAI channels. Each listens or transmits depending on the enabled feature.
+- Embedded Web panel: join the board's Wi-Fi AP (`P4-CAN`), then open `192.168.4.1` or `100.100.1.1`. It shows live bus status, diagnostics, the CAN GPIO map, MCU temperature and uptime, and settings.
+- Wi-Fi AP + STA repeater with DNS forwarding and NAPT. If the uplink uses `192.168.4.0/24`, the panel reports a subnet conflict instead of silently breaking the AP.
+- TLSSC anti-reboot (`0x331`) with NVS frame caching and a 60 s / 10 Hz / 600-frame replay window. It yields as soon as the vehicle's `0x331` returns. The route is enabled for the standard profile only; on Model Y L the controls stay disabled.
+- Lighting (`lighting/`): horn-to-high-beam flash, AP high beam, strobe, dynamic brake light, rear fog pilot and reverse rear-fog assist. A horn tap gives two flashes; a hold strobes until release, then sends a release frame with a 600 ms stale-input timeout. Stalk and stalkless cars use `0x249` or `0x3E9` respectively, and the feature yields while `0x331` is active.
+- Auto blinker / NAG suppression, R79 summon timing, SmartShift (beta), battery preheating (beta), continuous AP, service mode, FSD visualisation, S3XY BLE buttons, and PSRAM packet capture with CSV export.
+- The V3.2 FINAL board adds a status LED on GPIO28 (heartbeat / CAN activity).
+
+Dashboard screenshots (offline captures, standard-profile defaults; the board is disconnected, so values are defaults or placeholders):
 
 <p align="center">
-  <img src="docs/images/firmware-wireless-zh-CN.png" alt="Chinese firmware dashboard offline: Wireless settings" width="340" />
-  <img src="docs/images/firmware-diagnostics-zh-CN.png" alt="Chinese firmware dashboard offline: Diagnostics categories" width="340" />
+  <img src="docs/images/firmware-wireless.png" alt="English firmware dashboard offline: Wireless settings" width="340" />
+  <img src="docs/images/firmware-diagnostics.png" alt="English firmware dashboard offline: Diagnostics categories" width="340" />
 </p>
 
----
-
-## Key New Highlights
-
-### 1. Horn-to-High-Beam Flash & Extended Lighting (`lighting/`)
-Reads the physical steering-wheel horn switch directly on the BODY CAN bus (`0x3C2` MUX0 bit 2, `VCLEFT_hornSwitchPressed`) so Walk-Away Lock or Sentry Mode horn chirps do **not** trigger accidental flashes:
-- **Tap Horn**: Triggers **2 quick high-beam flashes** (70 ms half-period).
-- **Hold Horn**: Continuously strobes high beam until released, then issues an automatic release frame (with a 600 ms stale-input safety timeout).
-- **Stalk & Non-Stalk Support**: Uses `0x249` on stalk vehicles (`TURN_SIGNAL_STALK`) and safely falls back to `0x3E9` on stalkless vehicles, yielding immediately whenever `0x331` Anti-Reboot is active.
-- **Full Lighting Suite**: Also includes AP forced high beam, high-beam strobe, dynamic brake light, rear fog pilot mode, and reverse gear rear fog assist.
-
-> Note: Unverified or BLE-only items (such as cabin ambient lighting or BLE seat/HVAC controls without verified CAN bus frames) are intentionally **not** fabricated on CAN to protect vehicle bus stability.
-
-### 2. Wi-Fi Repeater Mode with Fixed DNS & NAPT (`p4_uplink.h`, `p4_network.h`)
-Turn your P4-CAN module into an internet-sharing **AP + STA NAPT repeater** so phones or laptops connected to the `P4-CAN` Wi-Fi AP can access the internet through a nearby 2.4 GHz router or phone hotspot:
-- Fixed ESP-IDF / Arduino DHCPS DNS forwarding by setting `ESP_NETIF_DNS_MAIN/BACKUP` via `esp_netif_set_dns_info()` and properly passing `dhcps_offer_t` (`OFFER_DNS`) to `esp_netif_dhcps_option()` (instead of raw IPv4 bytes), plus initial AP DNS (`223.5.5.5`) configured at AP boot.
-- Enforces `WiFi.STA.setDefault()` + `WiFi.AP.enableNAPT(true)` when the uplink joins, and flags `subnet-conflict` cleanly if the upstream hotspot uses `192.168.4.0/24` (same subnet as P4's default AP `192.168.4.1`).
-- The dashboard shows AP DNS, NAPT status, RSSI, gateway/DNS, and station count.
-
-### 3. ESP32-C6 Wi-Fi 6 & access address (`192.168.4.1` / `100.100.1.1`)
-- The integrated C6 provides 2.4 GHz Wi-Fi 6 through the module's internal Hosted/SDIO link.
-- The dashboard can use `192.168.4.1` by default or the optional `100.100.1.1` access address.
-- C5-only dual-band options and the C5 binary patch are not part of this board target.
-
-### 4. Top-Right MCU Temp / Uptime & CAN GPIO diagnostics
-- **Live MCU Temp & Uptime (`#topSysMeta`)**: Samples ESP32-P4's internal thermal sensor (`temperatureRead()`, cached every 2 s) and streams `chipTempC` + `uptimeS` across snapshot endpoints to the global top-right status header.
-- **CAN GPIO diagnostics**: The dashboard exposes the configured mapping, while this board's production defaults remain fixed at GPIO20/21, GPIO22/23 and GPIO26/27.
-
-## Core Inherited Features
-- **TLSSC Anti-Reboot (`0x331`)**: Single-shot NVS frame caching, 60 s / 10 Hz / 600-frame replay window on power-up, bus recovery, and >15 s head-unit silence (`wakeRearms`), yielding immediately once vehicle `0x331` resumes.
-- **Auto Blinker / NAG Suppression (Mode H & TSL9)**, **R79 Summon Timing Fix**, **SmartShift (Beta)**, **Battery Preheating (Beta)**, **Continuous AP**, **Service Mode**, **FSD Visualisation**, **S3XY BLE Button Integration**, and **PSRAM Packet Capture** (CSV export).
-
----
+Some features are experimental. Check [CHANGELOG.md](CHANGELOG.md) and [VALIDATION.md](VALIDATION.md) before enabling them.
 
 ## Downloads and flashing
 
-> **Only the T3CAN-P4-PROMAX board target is supported:** Waveshare ESP32-P4-Module-32MB (SKU 32604), integrated ESP32-C6, 32 MB Flash, PSRAM enabled, and `app5M_fat24M_32MB`. Do not flash a C5 build, a `-U` build, a 16 MB image, or an image meant for another P4 board.
+> **Only the T3CAN-P4-PROMAX target is supported:** Waveshare ESP32-P4-Module-32MB (SKU 32604), integrated ESP32-C6, 32 MB flash, PSRAM enabled, and `app5M_fat24M_32MB`. Do not flash a C5 build, a `-U` build, a 16 MB image, or an image meant for another P4 board.
 
-The [bench-v0.1.0 prerelease](https://github.com/i520e3e4/T3CAN-P4-PROMAX/releases/tag/bench-v0.1.0) provides two USB full-flash images. Both use Arduino-ESP32 Core `3.3.12` and provide USB serial diagnostics, C6 Wi-Fi checks, and three listen-only CAN channels. They have been compiled but not tested on physical hardware. There is currently no downloadable dashboard or OTA image; the dashboard screenshots above are a preview.
+The [bench-v0.1.0 prerelease](https://github.com/i520e3e4/T3CAN-P4-PROMAX/releases/tag/bench-v0.1.0) provides two USB full-flash images. Both use Arduino-ESP32 Core `3.3.12` and provide USB serial diagnostics, C6 Wi-Fi checks, and three listen-only CAN channels. They have been compiled but not tested on physical hardware. They do not include the Web panel or OTA; the screenshots above are a preview of the main firmware.
 
 ### Flash from the browser (no install)
 
@@ -117,11 +88,7 @@ Both the browser flasher and the manual esptool path write the same release asse
 
 ### Choose the ESP32-P4 revision before flashing
 
-The browser flasher identifies the chip and selects the image automatically. When
-flashing manually, the flash tool does not choose between the two image files.
-With an esptool 5.x installation, run the read-only check below,
-replacing `COMx` with the actual port. Verify the chip type, revision, and 32 MB
-detected flash size before selecting an image.
+The browser flasher identifies the chip and selects the image automatically. When flashing manually, the flash tool does not choose between the two image files. With an esptool 5.x installation, run the read-only check below, replacing `COMx` with the actual port. Verify the chip type, revision, and 32 MB detected flash size before selecting an image.
 
 ```powershell
 esptool --chip esp32p4 --port COMx flash-id
@@ -134,28 +101,11 @@ esptool --chip esp32p4 --port COMx flash-id
 
 Choose by P4 silicon revision. Both downloads are USB full-flash images for bench testing; neither supports OTA. The release page includes SHA-256 checksums.
 
-A mismatched image may still write successfully but fail to boot, reboot
-repeatedly, or show peripheral failures. The variants use different low-level
-chip configurations and default CPU clocks. If the wrong image was written,
-disconnect the vehicle harness, enter P4 ROM download mode, and recover via USB
-with a matching full image. Do not guess or force the flash if identification fails.
+A mismatched image may still write successfully but fail to boot, reboot repeatedly, or show peripheral failures. The variants use different low-level chip configurations and default CPU clocks. If the wrong image was written, disconnect the vehicle harness, enter P4 ROM download mode, and recover via USB with a matching full image. Do not guess or force the flash if identification fails.
 
----
-
-## Project
-
-T3CAN-P4-PROMAX is a dedicated ESP32-P4/C6 CAN gateway firmware for the
-T3CAN-P4-PROMAX PCB (Waveshare ESP32-P4-Module-32MB, integrated ESP32-C6,
-three CAN channels). It supports this board only.
-
-Third-party components, upstream lineage, copyright notices and license terms
-are documented in [THIRD_PARTY.md](THIRD_PARTY.md).
-
----
-
-## Risk Warning and Disclaimer
+## Risks
 
 > [!CAUTION]
-> 1. **Private / Closed-Course Testing Only**: Modifying or injecting CAN bus frames alters vehicle lighting, Autopilot/Summon prompts, and drivetrain/shift behaviors. **Never** test unverified configurations or strobe/high-beam/rear-fog features on public roads; always comply with local traffic regulations.
-> 2. **Hardware & Flash Compatibility**: Flash only the C6 build produced for the T3CAN-P4-PROMAX target: ordinary Waveshare ESP32-P4-Module-32MB (SKU 32604), 32 MB Flash, PSRAM enabled, and the `20/21`, `22/23`, `26/27` CAN mapping. A C5, `-U`, 16 MB, or other-board image can prevent boot or misroute CAN. **Always disconnect vehicle power before changing CAN wiring or GPIO assignments.**
-> 3. **No Warranty / No Affiliation**: Provided "AS IS" under **GPL-3.0-or-later** (see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md)). This project is **not** affiliated with or endorsed by Tesla, Inc. All risks related to vehicle safety, warranty, insurance, or regulatory compliance rest solely with the user.
+> 1. **Private / closed-course testing only**: Modifying or injecting CAN frames alters vehicle lighting, Autopilot/Summon prompts, and drivetrain/shift behaviour. Never test unverified configurations or strobe/high-beam/rear-fog features on public roads; always follow local traffic regulations.
+> 2. **Wiring and flash compatibility**: Use only the V3.2 FINAL `J2` pinout above. The old R16 8-pin `J_CAN` is not interchangeable. If the harness does not match the table, stop; misreading a hole or repinning can feed +12 V or ground into a CAN transceiver. Flash only the C6 build for this board; a C5, `-U`, 16 MB, or other-board image can prevent boot or misroute CAN. Disconnect vehicle and USB power before changing CAN wiring or GPIO assignments.
+> 3. **No warranty / no affiliation**: Provided "AS IS" under **GPL-3.0-or-later** (see [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md)). This project is not affiliated with or endorsed by Tesla, Inc. All risks related to vehicle safety, warranty, insurance, or regulatory compliance rest solely with the user.
