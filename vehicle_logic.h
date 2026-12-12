@@ -3850,9 +3850,9 @@ static void injectDriverAssistControl(const twai_message_t &src) {
 
 // SRU (Summon Range Unlimited): coordinate rewrite behind the Summon
 // distance gate. Implemented locally from the reverse-engineered
-// specification of the baicyber P4can-No-Reboot cap1 firmware (no source was
-// copied; see sru_pure.h for the frame format). The car broadcasts its own
-// position on 0x309, the phone position on 0x3DB and the Summon goal on
+// specification of the cap1 firmware (no source was copied; see sru_pure.h
+// for the frame format). The car broadcasts its own position on 0x309, the
+// phone position on 0x3DB and the Summon goal on
 // 0x3DC, all on Chassis / CAN B. While enabled, every stock 0x3DB is
 // mirrored back with the car's coordinates transplanted into it, so DAS
 // keeps measuring the phone as right next to the car. The 0x3DC goal is

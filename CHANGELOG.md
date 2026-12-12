@@ -1,8 +1,7 @@
 # T3CAN-P4-PROMAX 本地新增（基于 v3.35.3.10.3，2026-12-07）
 
-- **氛围灯转向联动（Ambient Blink）**：按 baicyber P4can-No-Reboot
-  公开固件（amb11）的逆向规格在本仓库自主实现，未搬运其源码
-  （逆向报告见本地 `albert-kl22-summon-re/REPORT-amb11-ambient.md`）。
+- **氛围灯转向联动（Ambient Blink）**：按公开固件 `amb11` 版本的逆向规格在本仓库自主实现，未搬运其源码
+  （逆向报告见本地 `REPORT-amb11-ambient.md`）。
   原理：车机发 0x679 氛围灯帧（DLC=7：byte0 标志、bytes 1–3 RGB、
   byte4 亮度、bytes 5–6 原样抄回），转向灯状态取 0x3E3 byte0 bit4；
   转向灯亮起时约每 10 ms 把模板帧改写发回同一总线——呼吸模式按
@@ -39,9 +38,9 @@
 
 # T3CAN-P4-PROMAX 本地新增（基于 v3.35.3.10.2，2026-12-06）
 
-- **SRU 召唤距离（坐标式无限距离召唤）**：按 baicyber P4can-No-Reboot
-  公开固件（kl22/cap1）的逆向规格在本仓库自主实现，未搬运其源码
-  （逆向报告见本地 `albert-kl22-summon-re/REPORT-cap1.md`）。原理：Chassis
+- **SRU 召唤距离（坐标式无限距离召唤）**：按公开固件
+  `kl22/cap1` 版本的逆向规格在本仓库自主实现，未搬运其源码
+  （逆向报告见本地 `REPORT-cap1.md`）。原理：Chassis
   （CAN B）上的 0x309 是车自身位置、0x3DB 是手机位置、0x3DC 是召唤目标点，
   三帧坐标均为微度整数（纬度 bits 0–27、经度 bits 28–56，小端位流）。
   开启后，每收到一帧 0x3DB 即把车坐标整帧移植进手机帧补发回同一总线
@@ -97,7 +96,7 @@
 
 # P4-CAN Universal 3.35.3.10 — 2026-12-03
 
-Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) (`3.35.3.10` + Android App `v1.3.1-zh-CN`):
+Based on version `3.35.3.10` (+ Android App `v1.3.1-zh-CN`):
 
 ### English
 - Polished the dashboard UI (English & zh-CN).
@@ -115,7 +114,7 @@ Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/Victo
 
 # P4-CAN Universal 3.35.3.8 — 2026-11-30
 
-Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) (`3.35.3.8`):
+Based on version `3.35.3.8`:
 
 ### English
 - Optimized auto-shift interaction logic.
@@ -125,7 +124,7 @@ Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/Victo
 
 # P4-CAN Universal 3.35.3.6 — 2026-11-29
 
-Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) (`3.35.3.6` + Android App `v1.3.0`):
+Based on version `3.35.3.6` (+ Android App `v1.3.0`):
 
 ### English
 - Fixed sleep/wake reboot issue.
@@ -137,7 +136,7 @@ Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/Victo
 
 # P4-CAN Universal 3.35.3.3 — 2026-11-28
 
-基于 [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus)（版本号 `3.35.3.3`，关于页作者署名首位新增「一缕微光」）：
+基于版本 `3.35.3.3`：
 
 - **修复倒车自动开启后雾灯闪烁不常亮问题（`lighting/lighting_runtime.h`）**：修复跨核毫秒回绕导致的 R 挡状态抖动，增加 250 ms 倒车防抖，并引入基于 `0x3E3` 反馈与车端 UI `0x273=0` 检测的「状态翻转 / 10ms 高频电平保持」自适应闭环策略，消除 500ms 原车报文覆盖导致的频繁明灭。
 - **修复 AP 强制远光仍无法保持问题（`lighting/`）**：清理全部剩余无符号时间差比较，阻止自发 `0x249` `PUSH` 回显破坏连发模板（保持 `dir==0` 基准模板完整），并将 `0x3E9` 保活与高优先级分支解耦以免被饥饿丢弃。
@@ -146,17 +145,17 @@ Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/Victo
 
 # P4-CAN Universal 3.35.3.2 — 2026-11-28
 
-基于 [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus)（版本号 `3.35.3.2`）：
+基于版本 `3.35.3.2`：
 
 - **修复 2021 款 Model 3 后雾灯无效问题（`lighting/`）**：放宽车身 `0x273` (`UI_vehicleControl`) 的捕获 DLC 与报文时效（允许非首帧捕获并在 2 秒内优先切换为 BODY 总线模板），修正 `0x3E3` `VCRIGHT_rearFogLightStatus` 2-bit 状态位解析（`1=ON`, 排除 `3=SNA` 误判），提升周期发送刷新频率至 `40ms` 以避免被车辆原厂周期帧立刻覆盖。
 - **修复 AP 强制远光开启几秒后退出问题（`lighting/`）**：引入跨核签名时间戳差值保护 `lightingAgeOkPure`，消除 CAN RX 任务并发更新与无符号减法回绕触发的 `3s` 超时退出及 `0x249` 自发回显误判，并将 AP1 补推上限放宽至 12 次且增加 `2.5s` 冷却自动重置。
 - **新增 Wi-Fi 中继 DNS 域名过滤 + 200/204 联网检测伪装（`p4_dns_filter.h`, `p4_uplink.h`, `web_api.h`）**：支持「关闭 / 黑名单 / 白名单」三模式与多行域名规则 NVS 持久化保存（重启不丢失）；中继在线时自动通过 DHCP 下发 P4 本地 DNS 代理地址，对常见系统联网探针域名及黑名单放行策略按平台返回 HTTP `200` / `204` 伪装有互联网，并在前端「中继域名过滤」卡片展示实时规则数、拦截次数与检测响应次数。
 - **新增模块访问 IP 地址切换（`p4_network.h`, `web_api.h`）**：在「无线连接」面板支持切换默认 `192.168.4.1` 与伪公网 `100.100.1.1`，并持久化到 NVS，解决部分设备/车载终端屏蔽 `192.168.x.x` 私有网段导致无法访问后台的问题。
-- **关于页与脚本更新**：版本更新为 `3.35.3.2`，项目源代码地址更新为 `https://github.com/VictorHall6055/P4can-universal-noreboot-plus`。
+- **关于页与脚本更新**：版本更新为 `3.35.3.2`。
 
 # P4-CAN Universal v3.35.3-norestart2-plus — 2026-11-28
 
-基于 [CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot) 并融合 [i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more) 灯光与领航能力（保持防重启 `0x331` 最高发送优先级）：
+基于免重启 `v3.35.3-norestart2` 版本，并融合灯光与领航功能集（保持防重启 `0x331` 最高发送优先级）：
 
 - **喇叭联动远光（Horn-to-High-Beam Flash）**：读取车身 `0x3C2` MUX0 bit2（`VCLEFT_hornSwitchPressed` 方向盘喇叭开关，避免哨兵/离车落锁鸣笛误触发），轻按快速闪 2 下远光（70ms 周期）、长按持续爆闪、松手自动停止并补发释放（`0x249` / 非拨杆降级 `0x3E9`，600ms 超时兜底），支持开关 NVS 持久化；`lightingService()` 保留 `P4_TLSSC_NR_PRIORITY_YIELD` 让位防重启。
 - **后雾灯领航模式与倒车辅助**：新增 `0x273` 后雾灯领航（手势 20 闪 / 1Hz 脉冲 / 常亮）以及挂入 R 挡（`0x118`）自动点亮后雾灯辅助。
@@ -167,7 +166,7 @@ Based on [VictorHall6055/P4can-universal-noreboot-plus](https://github.com/Victo
 
 # P4-CAN Universal v3.35.3-norestart1 — 2026-11-26（本地合并版，非上游发布）
 
-上游 v3.35.3 基线 + [P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) v3.29.3 的 TLSSC 免重启。详见 MERGE.md。
+上游 v3.35.3 基线 + `v3.29.3` 版本的 TLSSC 免重启补丁。详见 MERGE.md。
 
 - 重建被上游 v3.31 整块移除的 Banned Car / TLSSC Restore（0x331 DAS_autopilotConfig 读-改-重发），使用独立 NVS 命名空间 `tlsscnr`，不改动上游 `features/cfg3282` 的 14 字节布局。
 - 新增 TLSSC 免重启（`tlssc_norestart.h`）：缓存补丁后的 0x331 到 NVS；每次上电 CAN B 就绪后开 60 s 窗口、10 Hz 补发，车端自己发就立刻让位；窗口到期或补满 600 帧停手。
@@ -189,7 +188,7 @@ Isolate implementation in lighting/: reuse the supplied pure reference, persist 
 - Remove LAB Menu, the LAB landing page and LAB bottom navigation. Move CAN Research Capture into System directly below Diagnostics / Recovery with Settings back navigation. Remove its former LAB runtime/API gate, and decouple Auto Lane Change from that removed menu while retaining AP/feature/transport gating. 
 - Add an Experimental Settings card between Features and System. Move FSD Visualisation (Experimental), SmartShift, Country / Map, Lane Change and Continuous AP  into it. Change the Lane Change row subtitle to "Off-Highway lane change", including live rendering. Update demo and embedded dashboard.
 - Replace the Actions Menu by a clickable Battery Preheating Settings entry. Open the existing preheat/thermal controls as a Settings detail panel,
-- Added experimental SmartShift feature from https://github.com/kl79613/P4Can-automatic-shifting
+- Added experimental SmartShift P2.3.0 feature.
 - Add the S3XY action FSD Visualisation. 
 - Restore Settings > Auto Lane Change Enable. 
 - Add S3XY button support for lane change on standard AP configuration: LEFT emits DOWN_2 (0x8), RIGHT emits UP_2 (0x4).
@@ -442,7 +441,7 @@ Build-only correction: accept only Arduino's exact leading #line 1 directive for
 
 # P4-CAN Universal v3.31.0 — 2026-10-28
 
-- Add the supplied 3dfx Battery Preheat engine as a formal feature, retaining learned trip-ID selection, fixed source payloads, startup/transport guards, cadence/reply limits, target/no-heat shutdown, persistence and S3XY action semantics. Integrate only the feature into the current P4 framework rather than replacing the older whole firmware.
+- Add the supplied Battery Preheat engine as a formal feature, retaining learned trip-ID selection, fixed source payloads, startup/transport guards, cadence/reply limits, target/no-heat shutdown, persistence and S3XY action semantics. Integrate only the feature into the current P4 framework rather than replacing the older whole firmware.
 - Retain the Actions page and Thermal schematic from the supplied feature with current dashboard styling and visibility-scoped polling. Menu visibility remains independent of engine enable.
 - Restrict accordion behavior to major Settings/Diagnostics categories; restore feature detail pages and direct confirmation for single actions/resets. Add approximately 200ms category expand/collapse/fade/chevron animation, including when the device requests reduced motion.
 - Split Diagnostics into category navigation and selected detail views. CAN Status/Traffic/Errors/Recovery fetch only the selected physical bus/view while complete stats downloads remain available.

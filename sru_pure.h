@@ -5,10 +5,9 @@
 
 // SRU (Summon Range Unlimited) pure logic.
 //
-// Written locally from the reverse-engineered specification of the baicyber
-// P4can-No-Reboot cap1 firmware (see
-// workspace/albert-kl22-summon-re/REPORT-cap1.md); no upstream source was
-// copied. The car broadcasts three position frames on Chassis / CAN B:
+// Written locally from a reverse-engineered specification of the cap1
+// firmware; no upstream source was copied. The car broadcasts three position
+// frames on Chassis / CAN B:
 //   0x309  the car's own position   (rewrite source)
 //   0x3DB  the phone's position     (rewrite target)
 //   0x3DC  the Summon goal point    (observe only, never rewritten or sent)

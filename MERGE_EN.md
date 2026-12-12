@@ -1,15 +1,15 @@
-# Merge notes: upstream v3.35.3 + No-Reboot anti-restart
+# T3CAN-P4-PROMAX merge notes: upstream v3.35.3 + anti-restart
 
-This project is not newly-written firmware — it **combines the strengths of two repositories**:
+This project is not newly-written firmware — it **combines the strengths of two source versions/feature sets**:
 
-| Source | What was taken |
+| Source version / feature | What was taken |
 | --- | --- |
-| [06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock) `v3.35.3` (tag `3.35.3`) | All new features and upstream fixes: lighting page, CAN GPIO settings, SmartShift, battery preheating, R79 injection fix, FSD visualisation, service mode, zh-CN variant, 3-controller TWAI driver, etc. |
-| [baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot) `v3.29.3` + rebootfix | **TLSSC anti-restart** (including the Banned-Car + TLSSC-Restore primitives it depends on), plus the **Wi-Fi uplink relay** and **standalone capture** page that upstream lacks |
+| `v3.35.3` upstream feature set (tag `3.35.3`) | All new features and upstream fixes: lighting page, CAN GPIO settings, SmartShift, battery preheating, R79 injection fix, FSD visualisation, service mode, zh-CN variant, 3-controller TWAI driver, etc. |
+| `v3.29.3` + rebootfix anti-restart patch | **TLSSC anti-restart** (including the Banned-Car + TLSSC-Restore primitives it depends on), plus the **Wi-Fi uplink relay** and **standalone capture** page that upstream lacks |
 
 ## Why this direction
 
-The No-Reboot firmware is itself "v3.29.3 + anti-restart patch". Its lighting page, CAN GPIO and SmartShift were originally ported *from* the author's v3.35.x. So the correct approach was to **take the latest upstream as the baseline and re-apply the anti-restart patch on top** — not the reverse, which would mean manually replaying thirty-plus upstream commits (~54k lines) onto 3.29.3 with near-certain errors.
+The anti-restart firmware is itself "v3.29.3 + anti-restart patch". Its lighting page, CAN GPIO and SmartShift were originally ported *from* upstream v3.35.x. So the correct approach was to **take the latest upstream as the baseline and re-apply the anti-restart patch on top** — not the reverse, which would mean manually replaying thirty-plus upstream commits (~54k lines) onto 3.29.3 with near-certain errors.
 
 One key prerequisite: **upstream removed the whole Banned Car / TLSSC Restore block after v3.31** (upstream CHANGELOG: "Fully remove Banned Car/TLSSC Restore state, profile capabilities, APIs and dedicated 0x331 path"). Anti-restart depends exactly on those, so they were **rebuilt as a standalone module** with its own NVS namespace `tlsscnr`, leaving upstream's 14-byte `features` blob layout untouched (upstream marks offsets 2/4 as retired; writing there would corrupt other users' saved settings).
 
@@ -65,11 +65,11 @@ Artifacts live in the GitHub Release (`manifest.json` / release notes carry SHA-
 - **First flash / recovery**: `esptool.py --chip esp32p4 -p <PORT> -b 460800 write_flash 0x0 <full.bin>`
 - **Regular update**: web UI `http://192.168.4.1` → Settings → Firmware update → pick `*-ota.bin`
 
-Partition table `app5M_fat24M_32MB`: `nvs@0x9000`, `otadata@0xe000`, `app0@0x10000`, `app1@0x490000` (each 0x480000) — **identical** to the existing No-Reboot firmware, so both can OTA-upgrade each other and NVS settings survive.
+Partition table `app5M_fat24M_32MB`: `nvs@0x9000`, `otadata@0xe000`, `app0@0x10000`, `app1@0x490000` (each 0x480000) — **identical** to the existing `v3.29.3` anti-restart firmware, so both can OTA-upgrade each other and NVS settings survive.
 
 > ⚠️ 32 MB flash boards only (Waveshare ESP32-P4-C6-WIFI6 / rev3.2). Flashing a 16 MB board with this image will brick it.
 
-## Upgrading from No-Reboot firmware
+## Upgrading from `v3.29.3` anti-restart firmware
 
 The old firmware stored Banned Car / TLSSC Restore in `features/cfg3282` byte2 / byte4 (plus scalar keys `banned` / `tlRestore`). Upstream 3.35.x marks those retired and zeroes them, so on **first boot this firmware auto-migrates once** into the new `tlsscnr` namespace — no need to re-toggle anything. Migration only carries state; nothing is activated: anti-restart itself stays off until enabled as usual.
 

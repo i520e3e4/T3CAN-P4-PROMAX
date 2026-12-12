@@ -6,8 +6,8 @@
 <meta content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" name="viewport"/>
 <meta content="#e3e3e0" name="theme-color"/>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
-<meta name="apple-mobile-web-app-title" content="P4-CAN"/>
-<title>P4-CAN</title>
+<meta name="apple-mobile-web-app-title" content="T3CAN-P4-PROMAX"/>
+<title>T3CAN-P4-PROMAX</title>
 <script>if('scrollRestoration' in history)history.scrollRestoration='manual';(()=>{const stop=e=>e.preventDefault();for(const name of['gesturestart','gesturechange','gestureend'])window.addEventListener(name,stop,{passive:false});document.addEventListener('touchmove',e=>{if(e.touches?.length>1)e.preventDefault()},{passive:false})})();</script>
 <script>(()=>{
   const key='p4canDashboardTheme',media=window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -1255,7 +1255,7 @@ html[data-theme="dark"] #t2PreviewControls :is(.previewApChoices,.previewModelCh
 <div class="body"><div class="r"><span class="rk2">模板 / 时效 / RX</span><span id="countryR79StockMeta">等待 0x3FD MUX1</span></div><div class="r"><span class="rk2">原始值</span><span class="labRaw" id="countryR79StockRaw">—</span></div></div>
 <div class="softNote">仅供监控。数值采样发生在 R79 覆盖 bit19=0 和所选 bit47 策略之前。</div></section>
 </div></section>
-<section class="panel" id="panelAbout"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn">‹</button><div class="paneltitle">设置</div></div><div class="panelHero">关于</div><section class="card"><div class="body" style="padding:20px"><div class="sectiontitle">固件版本：</div><div id="aboutFirmwareVersion" style="font-size:28px;font-weight:750;margin-top:12px"></div><div class="sectiontitle" style="margin-top:24px">开发者：</div><div class="softNote" style="font-size:14px">一缕微光, LP_YL, XBmod, Frizull, 3dfx, SupXL</div><div class="sectiontitle">源代码：</div><a href="https://github.com/06066060606060/P4can-universal-unlock" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:8px;overflow-wrap:anywhere;color:inherit">https://github.com/06066060606060/P4can-universal-unlock</a><div class="sectiontitle" style="margin-top:24px">项目 Discord：</div><a href="https://discord.gg/u8AvvVbJSm" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:8px;overflow-wrap:anywhere;color:inherit">https://discord.gg/u8AvvVbJSm</a></div></section></div></section>
+<section class="panel" id="panelAbout"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn">‹</button><div class="paneltitle">设置</div></div><div class="panelHero">关于</div><section class="card"><div class="body" style="padding:20px"><div class="sectiontitle">固件版本：</div><div id="aboutFirmwareVersion" style="font-size:28px;font-weight:750;margin-top:12px"></div><div class="sectiontitle" style="margin-top:24px">项目：</div><div class="softNote" style="font-size:14px">T3CAN-P4-PROMAX</div><div class="sectiontitle">许可证：</div><div class="softNote" style="font-size:14px">GPL-3.0-or-later</div><div class="sectiontitle">第三方声明：</div><a href="https://github.com/i520e3e4/T3CAN-P4-PROMAX/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:8px;overflow-wrap:anywhere;color:inherit">THIRD_PARTY.md</a></div></section></div></section>
 <section class="panel" id="panelLighting"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn">‹</button><div class="paneltitle">设置</div></div><div class="panelHero">灯光功能</div><div class="panelSub">远光灯和灯光设置</div><section class="card"><div class="labControlRow"><div><div class="labControlTitle">AP 强制远光</div><div class="labControlSub">启用后，在 Autopilot 内向前推一次拨杆即可强制远光。再推一次停止并恢复自适应远光。</div></div><label class="toggle"><input aria-label="AP 强制远光" id="lightingAp" type="checkbox" disabled/><span class="track"></span></label></div><div class="labControlRow"><div><div class="labControlTitle">动态刹车灯</div><div class="labControlSub">踩下刹车踏板时闪烁刹车灯。</div></div><select aria-label="动态刹车灯" class="selectArrow labSelect" id="lightingBrake" disabled><option value="0">关闭</option><option value="1">轻踩</option><option value="2">深踩</option></select></div></section><div class="softNote" id="lightingStatus" role="status">加载中…</div></div></section>
 <section class="panel" id="panelSmartShift"><div class="panelin"><div class="paneltop"><button aria-label="返回" class="backbtn">‹</button><div class="paneltitle">设置</div></div><div class="panelHero">SmartShift</div><div class="panelSub">支持滚轮、刹车方向盘和 V12/V13/V14 障碍物换挡</div><div class="settingsSaveState" id="ssSaveState" role="status" aria-live="polite"></div>
 <section class="card">
@@ -2499,7 +2499,6 @@ async function fetchHomeSnapshot(forceSlow=false){
 
 async function fetchSettingsSnapshot(){const s=await fetchPageSnapshot('settings-lite');if(s){renderSettingsLite(s);settingsLiteValid=true}}
 async function fetchHeartbeat(){await fetchPageSnapshot('heartbeat')}
-// Actions/Thermal UI ported from the supplied 3dfx v3.29.2 秒ource.
 let preheatSaved=null,preheatSaving=false,preheatAltPhase=false;
 /* The live gate the engine is waiting on, in the strip's own words. Only the
    gates that can hold an armed engine are named; anything else falls through to

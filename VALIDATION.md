@@ -352,9 +352,9 @@ The companion build-evidence.json records the actual ESP32-P4 target compilation
 
 # P4-CAN Universal v3.31.0 — Validation
 
-Base: immutable completed P4-CAN-Universal-v3.30.1. Feature reference: user-supplied P4-CAN-Universal-v3.29.2 by 3dfx.zip, archive SHA-256 a101bae58f7190a6fffc15eb3f5efabbc4dc559f4cd9b9ad63e91b97f7b7fe1f. The fresh companion evidence establishes executed validation.
+Base: immutable completed P4-CAN-Universal-v3.30.1. Feature reference: user-supplied `P4-CAN-Universal-v3.29.2` feature archive, SHA-256 a101bae58f7190a6fffc15eb3f5efabbc4dc559f4cd9b9ad63e91b97f7b7fe1f. The fresh companion evidence establishes executed validation.
 
-The supplied preheat engine is integrated into the current P4 guarded transport, physical RX/service lifecycle, separate preheat storage/reset/API and S3XY dispatch. Original command bytes, ID learning, cadence/reply limiter, target/no-heat shutdown and persistent enable are preserved; necessary framework-only adaptations and source hashes are recorded in PREHEAT_SOURCE.json. Source comments about prior vehicle captures are historical author evidence, not new vehicle validation.
+The supplied preheat engine is integrated into the current P4 guarded transport, physical RX/service lifecycle, separate preheat storage/reset/API and S3XY dispatch. Original command bytes, ID learning, cadence/reply limiter, target/no-heat shutdown and persistent enable are preserved; necessary framework-only adaptations and source hashes are recorded in PREHEAT_SOURCE.json. Source comments about prior vehicle captures are historical source evidence, not new vehicle validation.
 
 Major categories alone expand; features and diagnostic details navigate to independent panels. The category animation intentionally remains enabled under reduced-motion preference per the user's explicit instruction. Polling is restricted to the visible detail view. YL VEHICLE/VH is a display rename; preheat still transmits on physical CAN 1 BODY. Current feature-support gates, BLE ECC/security and R79 recorder remain.
 

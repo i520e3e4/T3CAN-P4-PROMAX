@@ -2,6 +2,13 @@
 
 This open-source repository integrates and extends multiple community projects for ESP32-P4 Tesla CAN gateways. Original copyrights and licenses remain with their respective authors:
 
+## Direct upstream base
+
+This firmware is a hardware adaptation of
+**[VictorHall6055/P4can-universal-noreboot-plus](https://github.com/VictorHall6055/P4can-universal-noreboot-plus)**
+(`3.35.3.10`), adapted for the T3CAN-P4-PROMAX PCB. Thanks to its authors and
+contributors.
+
 ## Primary Merged Sources
 
 1. **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** (`v3.35.3-norestart2`, GPL-3.0-or-later)

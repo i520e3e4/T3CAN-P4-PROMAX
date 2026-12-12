@@ -1,6 +1,6 @@
 # T3CAN-P4-PROMAX 专用固件
 
-本仓库是 `P4can-universal-noreboot-plus 3.35.3.10` 针对 T3CAN-P4-PROMAX 定制 PCB 的专项适配版本。
+本仓库是 T3CAN-P4-PROMAX 定制 PCB 的专用固件，面向 Waveshare ESP32-P4-Module-32MB（内置 ESP32-C6）与三路 CAN。第三方组件、上游来源与许可证信息见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 
 ## 目标硬件
 
@@ -113,9 +113,9 @@ esptool --chip esp32p4 --port COMx flash-id
 8. 使用独立 CAN 台架逐路验证；
 9. 再验证 C6 Wi-Fi/BLE 和 Dashboard。
 
-## 二次开发来源
+## 项目说明
 
-本项目基于 [`VictorHall6055/P4can-universal-noreboot-plus`](https://github.com/VictorHall6055/P4can-universal-noreboot-plus) 二次开发，针对 T3CAN-P4-PROMAX PCB 做了模组、C6 Hosted、三路 CAN GPIO 和 X179 接线适配。感谢该项目及其贡献者，并感谢其上游 `CARyanChan/P4can-universal-noreboot`、`06066060606060/P4can-universal-unlock`、`baicyber/P4can-No-Reboot` 与 `kl79613/P4Can-automatic-shifting` 的代码和研究工作。
+T3CAN-P4-PROMAX 是面向 T3CAN-P4-PROMAX 定制 PCB 的专用 ESP32-P4/C6 CAN 网关固件，仅适配本板硬件。第三方组件、上游来源、版权与许可证信息见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 
 ## 安全注意事项
 

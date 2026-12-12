@@ -50,7 +50,7 @@ closed-bench experiment after checking the complete PCB protection path; leave
 J_CAN 7/8 disconnected by default. Read the X179 diagram from the vehicle-side
 orientation shown and disconnect vehicle and PCB power before changing the harness.
 
-The firmware is based on `P4can-universal-noreboot-plus` 3.35.3.10. See the acknowledgements below for upstream credits.
+T3CAN-P4-PROMAX is a dedicated ESP32-P4/C6 CAN gateway firmware for this PCB. Third-party components, upstream lineage and their licenses are documented in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 While adding new lighting, networking, and diagnostic capabilities, **TLSSC Anti-Reboot (`0x331` via `tlssc_norestart.h`) strictly retains the highest TX and task priority** on CAN-B (`P4_TLSSC_NR_PRIORITY_YIELD`). This repository builds the integrated ESP32-C6 target used by T3CAN-P4-PROMAX.
 
@@ -142,16 +142,14 @@ with a matching full image. Do not guess or force the flash if identification fa
 
 ---
 
-## Acknowledgements
+## Project
 
-This project is a hardware adaptation of
-[`VictorHall6055/P4can-universal-noreboot-plus`](https://github.com/VictorHall6055/P4can-universal-noreboot-plus),
-adapted for the T3CAN-P4-PROMAX PCB. Thanks to its authors and contributors.
+T3CAN-P4-PROMAX is a dedicated ESP32-P4/C6 CAN gateway firmware for the
+T3CAN-P4-PROMAX PCB (Waveshare ESP32-P4-Module-32MB, integrated ESP32-C6,
+three CAN channels). It supports this board only.
 
-Additional upstream acknowledgements:
-- **[CARyanChan/P4can-universal-noreboot](https://github.com/CARyanChan/P4can-universal-noreboot)** - Anti-Reboot and supporting architecture.
-- **[i520e3e4/p4can-unlock-more](https://github.com/i520e3e4/p4can-unlock-more)** - CAN/TSL research and feature references.
-- **[06066060606060/P4can-universal-unlock](https://github.com/06066060606060/P4can-universal-unlock)**, **[baicyber/P4can-No-Reboot](https://github.com/baicyber/P4can-No-Reboot)**, and **[kl79613/P4Can-automatic-shifting](https://github.com/kl79613/P4Can-automatic-shifting)** - upstream components and references.
+Third-party components, upstream lineage, copyright notices and license terms
+are documented in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ---
 

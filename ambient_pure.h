@@ -5,10 +5,9 @@
 
 // Ambient blink: turn-signal-synced ambient lighting (0x679).
 //
-// Written locally from the reverse-engineered specification of the baicyber
-// P4can-No-Reboot amb11 firmware (see
-// workspace/albert-kl22-summon-re/REPORT-amb11-ambient.md); no upstream
-// source was copied. The car broadcasts the ambient-light frame 0x679
+// Written locally from a reverse-engineered specification of the amb11
+// ambient-light firmware; no upstream source was copied. The car broadcasts
+// the ambient-light frame 0x679
 // (DLC=7: byte0 flags, bytes 1-3 RGB, byte4 brightness, bytes 5-6 copied
 // verbatim); the turn signal state comes from 0x3E3 byte0 bit4, fed to two
 // trackers. While a tracker is active the firmware rewrites 0x679 about

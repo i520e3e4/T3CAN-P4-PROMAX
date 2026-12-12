@@ -1,6 +1,6 @@
 # SmartShift Automatic Gear Shifting
 
-P4-CAN-Universal uses the complete Albert P2.3.0 SmartShift engine across both Model 3/Y Highland/Juniper (V13/V14 `0x678`) and legacy USS/Radar Model 3/Y (V12 `0x229`) across all 5 supported Triple-CAN vehicle topologies (Standard `BODY`/`CHASSIS`/`PARTY` and Model Y L `VH`/`PARTY`).
+T3CAN-P4-PROMAX integrates the complete SmartShift P2.3.0 engine across both Model 3/Y Highland/Juniper (V13/V14 `0x678`) and legacy USS/Radar Model 3/Y (V12 `0x229`) across all 5 supported Triple-CAN vehicle topologies (Standard `BODY`/`CHASSIS`/`PARTY` and Model Y L `VH`/`PARTY`).
 
 ## Core Capabilities
 
