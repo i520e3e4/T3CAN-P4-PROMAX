@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1240" viewBox="0 0 1200 1240"
      role="img" aria-labelledby="poster-title" shape-rendering="geometricPrecision">
-  <title id="poster-title">Tesla Model Y X179 to J2 harness — Y</title>
+  <title id="poster-title">Model Y · X179 B7 · SOP7–9</title>
   <defs>
     <style type="text/css">
       text {
@@ -21,10 +21,10 @@
   <!-- header -->
   <rect x="44" y="36" width="4" height="54" rx="2" fill="#0E8FA8"/>
   <text x="64" y="42" font-size="9.5" fill="#8A99A8" font-weight="700" letter-spacing="2.6">TESLA MODEL Y · CAN HARNESS ADAPTER</text>
-  <text x="64" y="84" font-size="35" fill="#0E2238" font-weight="700" letter-spacing="-0.4">Model Y · 标准线束</text>
-  <text x="64" y="110" font-size="14" fill="#5E7186" font-weight="500">Standard profile  /  CAN2 · 13 + 14</text>
+  <text x="64" y="84" font-size="35" fill="#0E2238" font-weight="700" letter-spacing="-0.4">Model Y · B 型线束</text>
+  <text x="64" y="110" font-size="14" fill="#5E7186" font-weight="500">SOP7–9   /   K30M31014</text>
   <rect x="570" y="57" width="150" height="27" rx="13.5" fill="#F2F8FA" stroke="#0E8FA8" stroke-width="0.9"/>
-  <text x="645" y="75" font-size="8.8" fill="#0E8FA8" font-weight="700" text-anchor="middle" letter-spacing="1.1">SHEET 01 · STANDARD</text>
+  <text x="645" y="75" font-size="8.8" fill="#0E8FA8" font-weight="700" text-anchor="middle" letter-spacing="1.1">X179 · B7</text>
 
   <text x="1000" y="64" font-size="23" fill="#0E2238" font-weight="700">X179</text>
   <text x="1068" y="64" font-size="23" fill="#0E8FA8" font-weight="700">↔</text>
@@ -39,7 +39,7 @@
       <rect x="70" y="148" width="330" height="76" rx="9"
             fill="#FFFFFF" stroke="#DCE4EC" stroke-width="1"/>
       <rect x="71" y="149" width="4" height="74" rx="2" fill="#0E8FA8"/>
-      <text x="88" y="174" fill="#0E8FA8" font-size="16" font-weight="700">BODY<tspan fill="#8A99A8" font-size="9.5" font-weight="600" letter-spacing="1.5">  CAN 1</tspan></text>
+      <text x="88" y="174" fill="#0E8FA8" font-size="16" font-weight="700">VH<tspan fill="#8A99A8" font-size="9.5" font-weight="600" letter-spacing="1.5">  CAN 1</tspan></text>
       <text x="88" y="197" fill="#0E2238" font-size="13" font-weight="700"><tspan fill="#8A99A8" font-size="9.5" font-weight="600" letter-spacing="1">X179 </tspan>9H · 10L</text>
       <text x="88" y="215" fill="#0E2238" font-size="13" font-weight="700"><tspan fill="#0E8FA8" font-size="12">→ </tspan><tspan fill="#8A99A8" font-size="9.5" font-weight="600" letter-spacing="1">J2 </tspan>1H · 2L</text>
     </g>
@@ -309,7 +309,7 @@
 
   <!-- wiring table -->
 
-  <rect x="680" y="856" width="450" height="216" rx="10" fill="#FFFFFF" stroke="#DCE4EC" stroke-width="1"/><text x="696" y="884" font-size="9.5" fill="#8A99A8" font-weight="600" letter-spacing="1.3">总线 BUS</text><text x="856" y="884" font-size="9.5" fill="#8A99A8" font-weight="600" letter-spacing="1.3">X179 孔位</text><text x="1040" y="884" font-size="9.5" fill="#8A99A8" font-weight="600" letter-spacing="1.3">J2 针号</text><line x1="688" y1="894" x2="1122" y2="894" stroke="#DCE4EC" stroke-width="1"/><circle cx="701" cy="924" r="3.6" fill="#0E8FA8"/><text x="712" y="928" font-size="13" fill="#0E2238" font-weight="700">BODY</text><text x="856" y="928" font-size="13" fill="#1B2B3B" font-weight="600">9H · 10L</text><text x="1040" y="928" font-size="13" fill="#1B2B3B" font-weight="600">1H · 2L</text><line x1="688" y1="952" x2="1122" y2="952" stroke="#DCE4EC" stroke-width="1"/><circle cx="701" cy="982" r="3.6" fill="#2563EB"/><text x="712" y="986" font-size="13" fill="#0E2238" font-weight="700">CHASSIS</text><text x="856" y="986" font-size="13" fill="#1B2B3B" font-weight="600">13H · 14L</text><text x="1040" y="986" font-size="13" fill="#1B2B3B" font-weight="600">3H · 4L</text><line x1="688" y1="1010" x2="1122" y2="1010" stroke="#DCE4EC" stroke-width="1"/><circle cx="701" cy="1040" r="3.6" fill="#7C3AED"/><text x="712" y="1044" font-size="13" fill="#0E2238" font-weight="700">PARTY</text><text x="856" y="1044" font-size="13" fill="#1B2B3B" font-weight="600">2H · 3L</text><text x="1040" y="1044" font-size="13" fill="#1B2B3B" font-weight="600">5H · 6L</text>
+  <rect x="680" y="856" width="450" height="216" rx="10" fill="#FFFFFF" stroke="#DCE4EC" stroke-width="1"/><text x="696" y="884" font-size="9.5" fill="#8A99A8" font-weight="600" letter-spacing="1.3">总线 BUS</text><text x="856" y="884" font-size="9.5" fill="#8A99A8" font-weight="600" letter-spacing="1.3">X179 孔位</text><text x="1040" y="884" font-size="9.5" fill="#8A99A8" font-weight="600" letter-spacing="1.3">J2 针号</text><line x1="688" y1="894" x2="1122" y2="894" stroke="#DCE4EC" stroke-width="1"/><circle cx="701" cy="924" r="3.6" fill="#0E8FA8"/><text x="712" y="928" font-size="13" fill="#0E2238" font-weight="700">VH</text><text x="856" y="928" font-size="13" fill="#1B2B3B" font-weight="600">9H · 10L</text><text x="1040" y="928" font-size="13" fill="#1B2B3B" font-weight="600">1H · 2L</text><line x1="688" y1="952" x2="1122" y2="952" stroke="#DCE4EC" stroke-width="1"/><circle cx="701" cy="982" r="3.6" fill="#2563EB"/><text x="712" y="986" font-size="13" fill="#0E2238" font-weight="700">CHASSIS</text><text x="856" y="986" font-size="13" fill="#1B2B3B" font-weight="600">13H · 14L</text><text x="1040" y="986" font-size="13" fill="#1B2B3B" font-weight="600">3H · 4L</text><line x1="688" y1="1010" x2="1122" y2="1010" stroke="#DCE4EC" stroke-width="1"/><circle cx="701" cy="1040" r="3.6" fill="#7C3AED"/><text x="712" y="1044" font-size="13" fill="#0E2238" font-weight="700">PARTY</text><text x="856" y="1044" font-size="13" fill="#1B2B3B" font-weight="600">2H · 3L</text><text x="1040" y="1044" font-size="13" fill="#1B2B3B" font-weight="600">5H · 6L</text>
 
   <!-- USB-C / unused pins -->
   <rect x="680" y="1090" width="112" height="26" rx="13" fill="#0E2238"/>

@@ -22,11 +22,11 @@ P4 与 C6 的 Hosted/SDIO 信号不是外部 CAN 接线，已经在模组内部�
 
 T3CAN-P4-PROMAX 的三个 CAN 收发器使用 ESP32-P4 原生 TWAI 控制器，固件默认引脚必须与 PCB 铜线一致：
 
-| 通道 | P4 TX | P4 RX | 模组焊盘 | 收发器 | 标准三路 | Model Y L |
-| --- | ---: | ---: | --- | --- | --- | --- |
-| CAN1 | GPIO20 | GPIO21 | U0 Pad 29 / 30 | U2 | BODY | VH（VEHICLE） |
-| CAN2 | GPIO22 | GPIO23 | U0 Pad 31 / 32 | U3 | CHASSIS | BODY |
-| CAN3 | GPIO26 | GPIO27 | U0 Pad 53 / 54 | U4 | PARTY | PARTY |
+| 通道 | P4 TX | P4 RX | 模组焊盘 | 收发器 | J2 |
+| --- | ---: | ---: | --- | --- | --- |
+| CAN1 | GPIO20 | GPIO21 | U0 Pad 29 / 30 | U2 | 1H / 2L |
+| CAN2 | GPIO22 | GPIO23 | U0 Pad 31 / 32 | U3 | 3H / 4L |
+| CAN3 | GPIO26 | GPIO27 | U0 Pad 53 / 54 | U4 | 5H / 6L |
 
 这里的 GPIO 编号不是 U0 的物理脚号。例如：
 
@@ -37,9 +37,7 @@ U0 Pad 32 = ESP32-P4 GPIO23
 
 因此不能把 `GPIO22/23` 理解为 U0 的第 22/23 脚。
 
-通道对应哪条总线由车型 profile 决定。标准三路是 BODY / CHASSIS / PARTY；焕新 Model Y 用 Model Y L profile，是 VH / BODY / PARTY。`BODY`、`CHASSIS` 不是固定焊在某个通道上的物理名字，写文档和排障时要说清“哪个 profile 下的哪条总线”。
-
-固件源码里的 `CAN_BODY_*`、`CAN_CHASSIS_*` 宏沿用历史命名，只对应物理通道 CAN1、CAN2；实际总线角色仍由 profile 决定。
+CAN1/2/3 是物理通道，不是总线名。通道对应哪条总线由 X179 线束组（A/B/C）决定，不由通道号、年款或车型名决定；A/B/C 的孔位和角色见下文“J2 与 X179 线束”。固件源码里的 `CAN_BODY_*`、`CAN_CHASSIS_*` 宏沿用历史命名，只对应物理通道 CAN1、CAN2，不代表车辆的总线角色。`BODY`、`CHASSIS` 也不是固定焊在某个通道上的物理名字。
 
 ## Hosted/SDIO 内部连接
 
@@ -97,29 +95,47 @@ V3.2 FINAL 的板端座是 `J2 = XY-HY2.0-7A21`（LCSC C19271364）：7 针、2.
 | 6 | CAN3L | CAN3 低 |
 | 7 | GND | 参考地，默认留空 |
 
-只接 1–6 这六根信号线。7 脚在板上是 GND，但默认不接车端；不要用它替代 X179-20，也不要借它从车辆取地。X179 的 1 脚在老款图里是 +12V、在焕新图里未占用，两种都不接；20 脚（GND）也不接。板子只从 USB-C 取电。
+只接 1–6 这六根信号线。7 脚在板上是 GND，但默认不接车端；不要把它接到 X179-20，也不要借它从车辆取地。板子只从 USB-C 取电。
+
+X179 是 20 孔连接器。本文所有变体都装 **7 个端子**：下表列出的六个 CAN 孔，加 20 脚（GND）。1 脚为空，**没有 +12V 定义**；未列出的孔均为空。转接线只走六根 CAN 信号；20 脚是 GND，但 J2 7 脚留空，不要自行把 20 脚接到 J2 7 脚。每对孔 H/L 顺序：9=H、10=L；13=H、14=L；4=H、5=L；2=H、3=L。J2 每对：1=H、2=L；3=H、4=L；5=H、6=L。
 
 > **旧 R16 的 8 针 `J_CAN` 不能混用。** R16 的 1–6 是三组 CAN H/L，7 是 GND，8 是 `LV_RAW` 低压输入；V3.2 FINAL 改成了 7 针 `J2`，针号、功能和线束都不同。不要把 R16 的 8 针线束或接线表套到 V3.2 FINAL 上。
 
-### 线束孔位
+### 按 Tesla SOP 选线束组
 
-先看 13/14 与 4/5 哪一对有端子，再按表选列；两对都有端子或都没有端子，说明线束与表不符，停下来核对。读孔位要正视线束插合面，不要看插线背面；图中颜色只用于区分通道，不是实际线色。以孔位为准，不要按年款猜。
+先按车辆**工厂日期**查 Tesla 电气 SOP，不按年款，也不按“哪一对孔有端子”猜：
 
-| J2 | 标准老 Y（Standard） | 焕新 Y（Model Y L profile） | 通道 |
-| --- | --- | --- | --- |
-| 1 / 2 | 9 / 10 | 9 / 10 | CAN1：标准 BODY；焕新 VH |
-| 3 / 4 | 13 / 14 | 4 / 5 | CAN2：标准 CHASSIS；焕新 BD（BODY） |
-| 5 / 6 | 2 / 3 | 2 / 3 | CAN3：PARTY |
-| 7 | — | — | GND 参考地，默认留空 |
+1. 从门框标签或 VIN 对应的 Tesla EPC 读出工厂和生产日期。
+2. 打开 [Tesla Model Y Electrical Reference](https://service.tesla.com/docs/ModelY/ElectricalReference/)，按工厂和日期筛选，得到 SOP（SOP1–SOP11）。SOP 编号是文档代次，不是年款。
+3. 用下表核对 X179 壳体/零件号和孔位。
+4. 最后才选或改固件总线角色 profile。预设名只是软件标签，不代表车辆兼容；本表组合均未实车验证。
 
-每一对里，前一个孔是 H（P），后一个是 L（N）：9=H、10=L；13=H、14=L；4=H、5=L；2=H、3=L。焕新 Y 的 13/14 是空的。
+A/B/C 是本文的文档分组，不是 Tesla 车型或固件预设。B4–B7 是 B 组（SOP4–9）的四个子变体。BD/CH/VH/PARTY/BFT 是 Tesla 总线标签，不是固件 profile 名。
 
-接线图：[标准老 Y](docs/X179-Y.svg) · [焕新 Y](docs/X179-YL.svg)
+| 组 | Tesla SOP / 来源 | X179 壳体 / 零件号 | J2 1/2（CAN1） | J2 3/4（CAN2） | J2 5/6（CAN3） | 图 |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | [SOP1–3 · prog-52](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-52/connector/x179/) | 1042620-02-A · Sumitomo 6098-5620 | X179 9/10 · **BD** | X179 13/14 · **CH** | X179 2/3 · **BFT 或 PARTY** | [X179-A.svg](docs/X179-A.svg) |
+| B4 | [SOP4 · prog-196](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-196/connector/x179/) | 同 A 壳 | X179 9/10 · **VH** | X179 13/14 · **CH** | X179 2/3 · **PARTY** | [X179-B4.svg](docs/X179-B4.svg) |
+| B5 | [SOP5 · prog-201](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-201/connector/x179/) | 1849225-03-A · KSE K30M31004 | X179 9/10 · **VH** | X179 13/14 · **CH** | X179 2/3 · **PARTY** | [X179-B5.svg](docs/X179-B5.svg) |
+| B6 | [SOP6 · prog-202](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-202/connector/x179/) | 1849225-02-A · KSE K30M31003 | X179 9/10 · **VH** | X179 13/14 · **CH** | X179 2/3 · **PARTY** | [X179-B6.svg](docs/X179-B6.svg) |
+| B7 | [SOP7–9 · prog-254](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-254/connector/x179/) | 1849225-03-B · KSE K30M31014 | X179 9/10 · **VH** | X179 13/14 · **CH** | X179 2/3 · **PARTY** | [X179-B7.svg](docs/X179-B7.svg) |
+| C | [SOP10–11 · prog-289](https://service.tesla.com/docs/ModelY/ElectricalReference/prog-289/connector/x179/) | 同 B7 壳 | X179 9/10 · **VH** | X179 **4/5** · **BD** | X179 2/3 · **PARTY** | [X179-C.svg](docs/X179-C.svg) |
 
-- 用 13/14 与 4/5 的端子情况选列；看不准时停下来核对，不要试插或改针。
-- 接线前逐孔用万用表核对。看错孔位或改针，就可能把 +12V 或地送进 CAN 收发器。
-- 本表按线束图和固件 profile 整理，尚未实车验证；装车前按实际车辆逐孔核对。
+A 与 B 孔位相同、角色不同：9/10 在 A 是 BD，在 B 是 VH；2/3 在 A 是 BFT 或 PARTY，在 B 是 PARTY。B7 与 C 同壳、孔位不同：C 的 CAN2 从 13/14 移到 4/5。先对行，再对车。CAN1/2/3 是物理通道，单元格里的 BD/CH/VH/PARTY/BFT 才是总线角色。一行跨多个 SOP 时，点号后的链接是本文整理所用的 Tesla 连接器页；具体车辆请从索引打开对应 SOP。
+
+<p align="center">
+  <img src="docs/X179-A.svg" alt="X179-A：SOP1–3，1042620-02-A，9/10 BD，13/14 CH，2/3 BFT 或 PARTY" width="32%" />
+  <img src="docs/X179-B7.svg" alt="X179-B7：SOP7–9，1849225-03-B，9/10 VH，13/14 CH，2/3 PARTY" width="32%" />
+  <img src="docs/X179-C.svg" alt="X179-C：SOP10–11，同 B7 壳，9/10 VH，4/5 BD，2/3 PARTY" width="32%" />
+</p>
+
+三张主图：A（SOP1–3）、B7（SOP7–9）、C（SOP10–11）。上表即六图索引；B4、B5、B6 是 SOP4–6 的中间壳体。
+
+- 接线前断开车辆和 USB 电源，逐孔用万用表核对；读孔位要正视线束插合面，不要看插线背面，图中颜色只用于区分通道，不是实际线色。不要带电改针，也不要试插。
+- 线束应恰好有表中列的 7 个端子；如果 13/14 和 4/5 同时有端子，或孔位与所在 SOP 行不符，停下来核对，不要靠孔位数猜 profile。
+- X179 20 脚是 GND，1 脚为空；J2 7 脚留空。看错孔位或改针，可能把 GND 或错误的总线送进 CAN 收发器。
+- 本表按 Tesla 连接器页和线束图整理，尚未实车验证；装车前按实际车辆逐孔核对。
 
 ## 证据与边界
 
-模组引脚和 Hosted/SDIO 的证据见 [T3CAN-P4-PROMAX-VERIFICATION.md](T3CAN-P4-PROMAX-VERIFICATION.md)。该文记录的是 R16 首板和模组引脚核验，其中的 BODY/CHASSIS 写法只对应标准三路；J2、V3.2 FINAL 的接线以本文为准。
+模组引脚和 Hosted/SDIO 的证据见 [T3CAN-P4-PROMAX-VERIFICATION.md](T3CAN-P4-PROMAX-VERIFICATION.md)。该文记录的是 R16 首板和模组引脚核验，其中的 BODY/CHASSIS 写法只是历史宏名，不代表 A/B/C 线束的总线角色；J2、V3.2 FINAL 的接线以本文为准。X179 的孔位和零件号以 Tesla Electrical Reference 对应 SOP 页为准；本文的 A/B/C 表是整理，不替代原厂页面。
